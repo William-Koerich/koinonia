@@ -10,10 +10,12 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    // Fotos de pastores e projetos no bucket público do Supabase Storage
-    remotePatterns: supabaseUrl
-      ? [new URL(`${supabaseUrl}/storage/v1/object/public/koinonia-site/**`)]
-      : [],
+    remotePatterns: [
+      // Fotos de pastores e projetos no bucket público do Supabase Storage
+      ...(supabaseUrl ? [new URL(`${supabaseUrl}/storage/v1/object/public/koinonia-site/**`)] : []),
+      // Capas do acervo (fotos públicas do Google Drive)
+      new URL("https://lh3.googleusercontent.com/d/**"),
+    ],
   },
   // o service worker nunca fica em cache, para as atualizações chegarem logo
   async headers() {

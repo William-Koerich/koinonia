@@ -4,14 +4,38 @@ import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { urlDoStorage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { Stagger, StaggerItem } from "./fx/reveal";
 
-/** Grade de fotos do projeto; clicar abre a foto ampliada com navegação */
-export function Galeria({ imagens, titulo }: { imagens: string[]; titulo: string }) {
+export type FotoGaleria = {
+  id: string;
+  /** imagem da grade */
+  miniatura: string;
+  /** imagem ampliada */
+  grande: string;
+};
+
+/**
+ * Grade de fotos (projetos e acervo); clicar abre a foto ampliada com
+ * navegação. Fotos de fora (Drive) vêm já redimensionadas: `externas` pula o
+ * otimizador de imagens do Next. Com muitas fotos, a entrada em cascata fica
+ * lenta: `animada={false}` mostra a grade direto.
+ */
+export function Galeria({
+  fotos,
+  titulo,
+  externas = false,
+  animada = true,
+}: {
+  fotos: FotoGaleria[];
+  titulo: string;
+  externas?: boolean;
+  animada?: boolean;
+}) {
   const [aberta, setAberta] = useState<number | null>(null);
-  const total = imagens.length;
+  const total = fotos.length;
+  const Grade = animada ? Stagger : "div";
+  const Item = animada ? StaggerItem : "div";
 
   const navegar = useCallback(
     (passo: number) => setAberta((i) => (i === null ? i : (i + passo + total) % total)),
@@ -31,10 +55,10 @@ export function Galeria({ imagens, titulo }: { imagens: string[]; titulo: string
 
   return (
     <>
-      <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-        {imagens.map((path, i) => (
-          <StaggerItem
-            key={path}
+      <Grade className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+        {fotos.map((foto, i) => (
+          <Item
+            key={foto.id}
             // a primeira foto ganha destaque ocupando duas colunas
             className={cn(i === 0 && total > 2 && "col-span-2 row-span-2")}
           >
@@ -45,16 +69,17 @@ export function Galeria({ imagens, titulo }: { imagens: string[]; titulo: string
               aria-label={`Ampliar foto ${i + 1} de ${total}`}
             >
               <Image
-                src={urlDoStorage(path)!}
+                src={foto.miniatura}
                 alt=""
                 fill
+                unoptimized={externas}
                 sizes={i === 0 ? "(min-width: 768px) 66vw, 100vw" : "(min-width: 768px) 33vw, 50vw"}
                 className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
               />
             </button>
-          </StaggerItem>
+          </Item>
         ))}
-      </Stagger>
+      </Grade>
 
       <Dialog open={aberta !== null} onOpenChange={(abrir) => !abrir && setAberta(null)}>
         <DialogContent
@@ -66,7 +91,15 @@ export function Galeria({ imagens, titulo }: { imagens: string[]; titulo: string
           </DialogTitle>
           {aberta !== null && (
             <div className="relative h-[80svh] w-full">
-              <Image src={urlDoStorage(imagens[aberta])!} alt="" fill sizes="96vw" className="object-contain" priority />
+              <Image
+                src={fotos[aberta].grande}
+                alt=""
+                fill
+                unoptimized={externas}
+                sizes="96vw"
+                className="object-contain"
+                priority
+              />
             </div>
           )}
           <div className="flex items-center justify-between text-white">

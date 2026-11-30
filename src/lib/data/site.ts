@@ -9,8 +9,8 @@ export { urlDoStorage } from "@/lib/storage";
 /**
  * Dados do site público. Usam o client anônimo (sem cookies), então podem ser
  * cacheados e entram no HTML estático. A RLS de anon só libera eventos,
- * pastores ativos, projetos publicados, avisos públicos vigentes e dados de
- * contribuição.
+ * pastores ativos, projetos publicados, avisos públicos vigentes, álbuns
+ * públicos do acervo e dados de contribuição.
  */
 
 export type EventoPublico = Pick<
@@ -118,5 +118,33 @@ export async function getAvisos() {
     .select("id, titulo, mensagem, imagem_path")
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Erro ao carregar avisos: ${error.message}`);
+  return data;
+}
+
+/** Álbuns públicos do acervo (as fotos vêm do Drive, em listarFotosDrive) */
+export async function getAlbunsPublicos() {
+  "use cache";
+  cacheTag(TAGS.acervo);
+  cacheLife("hours");
+
+  const { data, error } = await createPublicClient()
+    .from("koinonia_acervo_albuns")
+    .select("id, titulo, data, descricao, drive_pasta_id")
+    .order("data", { ascending: false });
+  if (error) throw new Error(`Erro ao carregar o acervo: ${error.message}`);
+  return data;
+}
+
+export async function getAlbumPublico(id: string) {
+  "use cache";
+  cacheTag(TAGS.acervo);
+  cacheLife("hours");
+
+  const { data, error } = await createPublicClient()
+    .from("koinonia_acervo_albuns")
+    .select("id, titulo, data, descricao, drive_pasta_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`Erro ao carregar o álbum: ${error.message}`);
   return data;
 }

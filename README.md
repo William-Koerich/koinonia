@@ -94,6 +94,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | `npx web-push generate-vapid-keys` | Chaves das notificações push. A privada é **só do servidor**. Trocar as chaves invalida os aparelhos já inscritos |
 | `VAPID_SUBJECT` | URL do site (ou `mailto:`) | Contato enviado aos serviços de push |
 | `CRON_SECRET` | um texto aleatório longo | Protege `/api/notificacoes/disparar`. O mesmo valor fica no Vault do Supabase (`koinonia_cron_secret`) |
+| `GOOGLE_DRIVE_API_KEY` | Google Cloud Console → APIs e serviços → Credenciais → Criar chave de API (ative a **Google Drive API**) | **Só no servidor.** Lista as fotos das pastas do Acervo. Restrinja a chave à Drive API. Sem ela, os álbuns mostram só o botão para abrir no Drive |
 | `DATABASE_URL` | Project Settings → Database → Connection string (Session pooler) | Só para migrations, tipos e testes |
 
 > A chave secreta é usada apenas em `src/lib/supabase/admin.ts`, que importa `server-only` — o build falha se alguém tentar usá-la em um Client Component.
@@ -194,6 +195,7 @@ Para criar uma nova migration: `npx supabase migration new <nome>`. Depois de ap
 | `…2600_cantina_visitantes_confirmados` | equipe marca quais visitantes pegaram a cantina (`koinonia_cantina_confirmar_visitante`) |
 | `…2700_eventos_imagem` | imagem opcional do evento (cartaz/arte), no bucket `koinonia-site`, pasta `eventos/`; liberada para o site público |
 | `…2800_acesso_financeiro` | acesso ao financeiro por pessoa (`acesso_financeiro`): o papel PASTOR deixa de abrir o financeiro; só ADMIN libera |
+| `…2900_acervo` | álbuns do Acervo ligados a pastas do Google Drive (só o ID da pasta); públicos aparecem no site, os demais só para membros |
 | `…2000_escala_confirmacao_trocas` | escala: confirmação/recusa de cada escalado, indisponibilidades, pedidos de troca (substituto aceita, liderança aprova), ensaio e repertório; lembrete diário pula quem recusou |
 
 ### Seed
@@ -277,6 +279,8 @@ As permissões são garantidas por **RLS e triggers no banco**. A interface só 
 | Ver visitante e registrar contatos | ✅ | ✅ | se for o responsável pelo acompanhamento | se for o responsável pelo acompanhamento |
 | Receber notificações (ativar no aparelho) | ✅ | ✅ | ✅ | ✅ |
 | Conteúdo do site | ✅ | ✅ | ❌ | ❌ |
+| Ver o Acervo (fotos) | ✅ | ✅ | ✅ | ✅ (os álbuns marcados como públicos também aparecem no site) |
+| Criar e editar álbuns do Acervo | ✅ | ✅ | ❌ | ❌ |
 
 Regras automáticas:
 
@@ -290,6 +294,7 @@ Regras automáticas:
   - **Trocas**: quem está escalado escolhe um substituto entre os que já serviram naquela função (e não estão na escala nem indisponíveis). O substituto aceita ou recusa, e depois ADMIN/PASTOR aprovam: só então a vaga muda de dono, já confirmada. Cada etapa notifica os envolvidos. Tudo passa por funções `koinonia_escala_troca_*` (security definer); o membro não altera as tabelas diretamente.
   - **Ensaio**: a escala pode ter data/hora e local do ensaio e o repertório (uma música por linha, com link opcional), visíveis para todos.
 - **Cantina**: uma escala por data, com GC, ministério ou os dois. A equipe escalada (participantes do GC e membros do ministério), PASTOR e ADMIN montam o cardápio (preço e estoque opcionais) e veem as reservas com totais por item. Qualquer membro reserva: quantidade e se vai levar para casa ou comer na igreja. Reservas valem até o dia da cantina e respeitam o estoque. No dia, a equipe registra o que recebeu (PIX, dinheiro ou cartão): o pagamento de cada reserva ou uma venda no balcão. O banco soma as vendas numa entrada do financeiro por forma de pagamento (categoria “Vendas da cantina”, com a data da cantina; dinheiro no caixa, o resto na conta principal), e essa entrada só muda pelas vendas. Desfazer uma venda tira o valor do financeiro. Reserva paga não pode mais ser alterada nem cancelada pelo membro. Os visitantes cadastrados na data da cantina aparecem no fim da lista de reservas da equipe como “Nome (visitante)” (só o nome), com um botão “Pegou a cantina” para marcar quem ficou (só registro: não mexe no estoque nem no financeiro).
+- **Acervo**: em **Acervo**, ADMIN e PASTOR criam álbuns (título, data, descrição e o link de uma pasta do Google Drive compartilhada como “qualquer pessoa com o link”). As fotos não passam pelo nosso Storage: o servidor lista a pasta pela API do Drive (`GOOGLE_DRIVE_API_KEY`, `src/lib/drive.ts`) e as imagens vêm do próprio Google, numa galeria com tela cheia. A lista fica em cache por 1h (fotos novas entram sozinhas, ou na hora pelo botão *Atualizar fotos*). Álbuns com *Mostrar no site* aparecem em `/acervo`; os demais só para membros logados. Ao salvar, o app confere se a pasta está mesmo compartilhada.
 - **Avisos**: PASTOR e ADMIN publicam em **Avisos** (título obrigatório; mensagem e imagem opcionais). Aparecem no início da área logada e, se marcados como públicos, na home do site (o mais recente também em destaque na primeira tela). Com "Mostrar até" preenchido, o aviso some sozinho depois desse dia.
 - **Visitantes**: em **Visitantes**, ADMIN e PASTOR (e, só no dia, quem está escalado na **Porta Principal**) cadastram quem visitou a igreja (nome, celular/WhatsApp, data da visita e motivo opcional), buscam por nome ou celular e chamam no WhatsApp com uma mensagem de boas-vindas pronta. A equipe da porta só vê os visitantes do dia (para não repetir cadastro) e só corrige os que ela mesma cadastrou; o menu e um atalho no Início aparecem para ela apenas no dia da escala. Que função libera isso é a coluna `koinonia_escala_funcoes.cadastra_visitantes` (marcada na Porta Principal). Para dar acesso total a outros papéis, altere `koinonia_pode_visitantes()` no banco e `ROLES_VISITANTES` em `src/lib/permissions.ts`.
 - **Acompanhamento de visitantes**: cada visitante tem uma situação (novo, em contato, frequentando, membro ou sem interesse) e um responsável, escolhido por ADMIN/PASTOR entre os membros ativos. O responsável recebe uma notificação, passa a ver o visitante em **Visitantes → Meus visitantes** e registra cada contato (data, como foi feito e o resultado), já atualizando a situação. Na lista, os filtros mostram quem está sem responsável e cada situação. **Tornar membro** abre o cadastro de usuário com o nome e o celular do visitante; ao criar o acesso, o visitante fica ligado ao perfil e marcado como membro. Em **Notificações → Regras**, o resumo diário (padrão 21h) avisa pastores e administradores, por exemplo “3 visitantes no culto de hoje”, só nos dias com visitante cadastrado.
@@ -318,7 +323,7 @@ Helpers SQL (`security definer`): `koinonia_current_user_role()`, `koinonia_is_a
 ## Deploy na Vercel
 
 1. Importe o repositório na Vercel (framework detectado: Next.js).
-2. Em *Settings → Environment Variables*, cadastre `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SITE_URL` (`https://www.igrejakoinonia.com.br`; sem ela, a produção já usa esse domínio), `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` e `CRON_SECRET`. `DATABASE_URL` **não** é necessária no deploy.
+2. Em *Settings → Environment Variables*, cadastre `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SITE_URL` (`https://www.igrejakoinonia.com.br`; sem ela, a produção já usa esse domínio), `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` e `GOOGLE_DRIVE_API_KEY`. `DATABASE_URL` **não** é necessária no deploy.
 3. No Supabase, em *Authentication → URL Configuration → Redirect URLs*, adicione `https://www.igrejakoinonia.com.br/**` (e `http://localhost:3000/**` para desenvolvimento). Sem isso o link de recuperação de senha não volta para o site. Os links de e-mail e os QR Codes de check-in usam sempre o domínio oficial (`siteConfig.url`), mesmo quando o site é aberto pelo endereço da Vercel.
    > O *Site URL* do projeto é compartilhado com os outros apps — não altere; use só as Redirect URLs.
 4. Aplique as migrations pendentes no banco **antes** de publicar uma versão que dependa delas.

@@ -688,6 +688,40 @@ select koinonia_teste_bloqueia('select * from koinonia_cantina_visitantes_confir
 reset role;
 
 \echo
+\echo '== Acervo'
+select set_config('request.jwt.claims', '', true);
+insert into koinonia_acervo_albuns (id, titulo, data, drive_pasta_id, publico) values
+  ('99999999-0000-4000-a000-0000000000f1', 'Álbum Teste Público', current_date, 'pastaTestePublica123', true),
+  ('99999999-0000-4000-a000-0000000000f2', 'Álbum Teste Membros', current_date, 'pastaTesteMembros123', false);
+set local role anon;
+select koinonia_teste_ok((select count(*) from koinonia_acervo_albuns where titulo like 'Álbum Teste%') = 1
+                         and exists (select 1 from koinonia_acervo_albuns where titulo = 'Álbum Teste Público'),
+  'visitante do site vê só os álbuns públicos');
+reset role;
+select koinonia_teste_como('externo');
+set local role authenticated;
+select koinonia_teste_ok((select count(*) from koinonia_acervo_albuns where titulo like 'Álbum Teste%') = 1,
+  'conta de outro app vê só os álbuns públicos');
+reset role;
+select koinonia_teste_como('membro');
+set local role authenticated;
+select koinonia_teste_ok((select count(*) from koinonia_acervo_albuns where titulo like 'Álbum Teste%') = 2,
+  'membro vê também os álbuns só para membros');
+select koinonia_teste_bloqueia($$insert into koinonia_acervo_albuns (titulo, data, drive_pasta_id) values ('x', current_date, 'pastaQualquer123')$$,
+  'membro não cria álbum');
+with u as (update koinonia_acervo_albuns set publico = true where id = '99999999-0000-4000-a000-0000000000f2' returning 1)
+select koinonia_teste_ok(count(*) = 0, 'membro não publica álbum') from u;
+reset role;
+select koinonia_teste_como('pastor');
+set local role authenticated;
+with i as (insert into koinonia_acervo_albuns (titulo, data, drive_pasta_id) values ('Álbum Teste Pastor', current_date, 'pastaDoPastor1234')
+           returning publico, created_by)
+select koinonia_teste_ok((select not publico and created_by = auth.uid() from i), 'pastor cria álbum (só para membros por padrão)');
+select koinonia_teste_bloqueia($$insert into koinonia_acervo_albuns (titulo, data, drive_pasta_id) values ('x', current_date, 'pasta com espaço')$$,
+  'ID de pasta inválido é recusado');
+reset role;
+
+\echo
 \echo '== Usuário INATIVO'
 select set_config('request.jwt.claims', '', true); -- comandos de preparação rodam como sistema
 update public.koinonia_profiles set ativo = false where id = :'membro_id';

@@ -74,7 +74,13 @@ async function ProjetoConteudo({ params }: Pick<PageProps<"/projetos/[slug]">, "
             <Rotulo>Fotos</Rotulo>
             <h2 className="font-display text-5xl leading-[1.05]">Veja o projeto de perto.</h2>
           </Reveal>
-          <Galeria imagens={projeto.imagens} titulo={projeto.titulo} />
+          <Galeria
+            fotos={projeto.imagens.map((path) => {
+              const url = urlDoStorage(path)!;
+              return { id: path, miniatura: url, grande: url };
+            })}
+            titulo={projeto.titulo}
+          />
         </Tela>
       )}
     </>

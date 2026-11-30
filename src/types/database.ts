@@ -231,6 +231,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"koinonia_acervo_albuns": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"data": string,"descricao": string | null,"drive_pasta_id": string,"id": string,"publico": boolean,"titulo": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"data": string,"descricao"?: string | null,"drive_pasta_id": string,"id"?: string,"publico"?: boolean,"titulo": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"data"?: string,"descricao"?: string | null,"drive_pasta_id"?: string,"id"?: string,"publico"?: boolean,"titulo"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "koinonia_acervo_albuns_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "koinonia_perfis_basicos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "koinonia_acervo_albuns_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "koinonia_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"koinonia_avisos": {
                   Row: {
                     "created_at": string,"created_by": string | null,"exibir_ate": string | null,"id": string,"imagem_path": string | null,"mensagem": string | null,"publico": boolean,"titulo": string,"updated_at": string

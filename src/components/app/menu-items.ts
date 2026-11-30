@@ -4,6 +4,7 @@ import {
   ClipboardListIcon,
   CoffeeIcon,
   GlobeIcon,
+  ImagesIcon,
   HomeIcon,
   type LucideIcon,
   MegaphoneIcon,
@@ -32,6 +33,7 @@ export const menuItems: MenuItem[] = [
   { href: "/app/perfil", label: "Meu perfil", icon: UserIcon },
   { href: "/app/avisos", label: "Avisos", icon: MegaphoneIcon },
   { href: "/app/eventos", label: "Eventos", icon: CalendarDaysIcon },
+  { href: "/app/acervo", label: "Acervo", icon: ImagesIcon },
   {
     href: "/app/escala",
     label: "Escala",

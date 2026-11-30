@@ -6,4 +6,5 @@ export const TAGS = {
   projetos: "projetos",
   contribuicao: "contribuicao",
   avisos: "avisos",
+  acervo: "acervo",
 } as const;
