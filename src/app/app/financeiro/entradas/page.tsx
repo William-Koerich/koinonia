@@ -8,11 +8,10 @@ import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireRole } from "@/lib/auth";
+import { requireFinanceiro } from "@/lib/auth";
 import { getPessoas } from "@/lib/data/app";
 import { contarAnexos, getCarteiras } from "@/lib/data/financeiro";
 import { formatarData, formatarMoeda, formatarMoedaInput, hojeISO } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import {
@@ -33,7 +32,7 @@ import { EntradaDialog } from "./entrada-dialog";
 export const metadata: Metadata = { title: "Entradas" };
 
 export default async function EntradasPage({ searchParams }: PageProps<"/app/financeiro/entradas">) {
-  await requireRole(...ROLES_FINANCEIRO);
+  await requireFinanceiro();
 
   return (
     <Suspense fallback={<Carregando />}>

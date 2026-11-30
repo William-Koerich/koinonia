@@ -1,9 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { autorizar, SEM_PERMISSAO } from "@/lib/actions";
+import { autorizarFinanceiro, SEM_PERMISSAO } from "@/lib/actions";
 import { mensagemErroBanco } from "@/lib/errors";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { COMPROVANTE_TAMANHO_MAX, COMPROVANTE_TIPOS, COMPROVANTES_BUCKET } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
@@ -14,7 +13,7 @@ export type Anexo = { id: string; nome: string; tipo: string; tamanho: number; c
 const coluna = (dono: DonoAnexo) => (dono.tipo === "entrada" ? "entrada_id" : "conta_id");
 
 export async function listarAnexos(dono: DonoAnexo): Promise<ActionResult<Anexo[]>> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("koinonia_financeiro_anexos")
@@ -33,7 +32,7 @@ export async function registrarAnexo(
   dono: DonoAnexo,
   arquivo: { path: string; nome: string; tipo: string; tamanho: number },
 ): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
   if (!arquivo.path.startsWith(`${dono.tipo}s/${dono.id}/`)) return { ok: false, error: "Arquivo inválido." };
   if (!COMPROVANTE_TIPOS.includes(arquivo.tipo) || arquivo.tamanho > COMPROVANTE_TAMANHO_MAX) {
     return { ok: false, error: "Use foto (JPG, PNG, WebP, HEIC) ou PDF de até 10 MB." };
@@ -58,7 +57,7 @@ export async function registrarAnexo(
 
 /** Link temporário (5 min) para abrir o comprovante */
 export async function abrirAnexo(id: string): Promise<ActionResult<string>> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
   const supabase = await createClient();
   const { data: anexo } = await supabase.from("koinonia_financeiro_anexos").select("path, nome").eq("id", id).maybeSingle();
   if (!anexo) return { ok: false, error: "Comprovante não encontrado." };
@@ -68,7 +67,7 @@ export async function abrirAnexo(id: string): Promise<ActionResult<string>> {
 }
 
 export async function excluirAnexo(id: string): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
   const supabase = await createClient();
   const { data, error } = await supabase.from("koinonia_financeiro_anexos").delete().eq("id", id).select("path");
   if (error) return { ok: false, error: mensagemErroBanco(error) };

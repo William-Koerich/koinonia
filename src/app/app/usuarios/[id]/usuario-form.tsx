@@ -33,6 +33,9 @@ export function UsuarioForm({
     defaultValues: valores,
     action: (v) => atualizarUsuario(id, v),
   });
+  // Administrador e Tesoureiro já acessam o financeiro pelo papel
+  const papel = form.watch("role");
+  const papelComFinanceiro = papel === "ADMIN" || papel === "TESOUREIRO";
 
   return (
     <FormProvider {...form}>
@@ -75,6 +78,33 @@ export function UsuarioForm({
                     : "Líder de ministério é definido automaticamente pela liderança em ministérios."}
             </FieldDescription>
           </Field>
+
+          {!papelComFinanceiro && (
+            <Controller
+              control={form.control}
+              name="acesso_financeiro"
+              render={({ field }) => (
+                <Field orientation="horizontal">
+                  <FieldContent>
+                    <FieldLabel htmlFor="acesso_financeiro">Acesso ao financeiro</FieldLabel>
+                    <FieldDescription>
+                      {ehVoceMesmo
+                        ? "Você não pode alterar o seu próprio acesso ao financeiro."
+                        : !podeAlterarPapel
+                          ? "Apenas administradores liberam o financeiro."
+                          : "Para o pastor (ou membro) que cuida das finanças: entradas, contas, caixa, relatórios e confirmação de pagamentos."}
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id="acesso_financeiro"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    disabled={!podeAlterarPapel || ehVoceMesmo}
+                  />
+                </Field>
+              )}
+            />
+          )}
 
           <Controller
             control={form.control}

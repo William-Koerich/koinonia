@@ -5,14 +5,14 @@ import { getProfile } from "@/lib/auth";
 import { getRelatorio } from "@/lib/data/financeiro";
 import { getContribuicao } from "@/lib/data/site";
 import { formatarCnpj, hojeISO } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
+import { podeFinanceiro } from "@/lib/permissions";
 import { lerPeriodo } from "../periodo";
 import { RelatorioPdf } from "../relatorio-pdf";
 
 /** PDF do relatório financeiro do período (?de=AAAA-MM&ate=AAAA-MM&detalhado=1) */
 export async function GET(req: NextRequest) {
   const profile = await getProfile();
-  if (!profile?.ativo || !ROLES_FINANCEIRO.includes(profile.role)) return new Response("Sem permissão", { status: 403 });
+  if (!profile || !podeFinanceiro(profile)) return new Response("Sem permissão", { status: 403 });
 
   const periodo = lerPeriodo(Object.fromEntries(req.nextUrl.searchParams), hojeISO().slice(0, 7));
   const [dados, contribuicao] = await Promise.all([

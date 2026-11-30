@@ -1,16 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { autorizar, SEM_PERMISSAO } from "@/lib/actions";
+import { autorizarFinanceiro, SEM_PERMISSAO } from "@/lib/actions";
 import { removerArquivosDe } from "@/lib/data/financeiro";
 import { erroValidacao, mensagemErroBanco } from "@/lib/errors";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { entradaSchema, type EntradaInput } from "@/lib/validation/financeiro";
 
 export async function salvarEntrada(id: string | null, input: EntradaInput): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = entradaSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -26,7 +25,7 @@ export async function salvarEntrada(id: string | null, input: EntradaInput): Pro
 }
 
 export async function excluirEntrada(id: string): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
 
   await removerArquivosDe("entrada_id", id);
   const supabase = await createClient();

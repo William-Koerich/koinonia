@@ -9,11 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireRole } from "@/lib/auth";
+import { requireFinanceiro } from "@/lib/auth";
 import { getMinisteriosOpcoes } from "@/lib/data/app";
 import { contarAnexos, getCarteiras } from "@/lib/data/financeiro";
 import { formatarData, formatarMoeda, formatarMoedaInput, hojeISO } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { carteiraSugerida } from "@/lib/carteiras";
 import { cn } from "@/lib/utils";
@@ -33,7 +32,7 @@ const FILTROS = ["a-pagar", "pagas", "vencidas"] as const;
 type Filtro = (typeof FILTROS)[number];
 
 export default async function ContasAPagarPage({ searchParams }: PageProps<"/app/financeiro/contas-a-pagar">) {
-  await requireRole(...ROLES_FINANCEIRO);
+  await requireFinanceiro();
 
   return (
     <Suspense fallback={<Carregando />}>

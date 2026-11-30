@@ -6,10 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { requireRole } from "@/lib/auth";
+import { requireFinanceiro } from "@/lib/auth";
 import { getRelatorio } from "@/lib/data/financeiro";
 import { formatarMoeda, hojeISO } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { nomeDoMes, somarMes } from "@/lib/validation/financeiro";
 import { lerPeriodo } from "./periodo";
@@ -18,7 +17,7 @@ export const metadata: Metadata = { title: "Relatório financeiro" };
 
 /** Escolha do período e prévia dos números do relatório em PDF */
 export default async function RelatorioPage({ searchParams }: PageProps<"/app/financeiro/relatorio">) {
-  await requireRole(...ROLES_FINANCEIRO);
+  await requireFinanceiro();
   const params = await searchParams;
   const mesAtual = hojeISO().slice(0, 7);
   const ano = Number(mesAtual.slice(0, 4));

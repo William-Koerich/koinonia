@@ -67,8 +67,9 @@ select set_config('teste.admin', :'admin_id', false),
        set_config('teste.membro', :'membro_id', false),
        set_config('teste.externo', :'externo_id', false);
 
-insert into public.koinonia_profiles (id, email, nome_completo, celular, data_nascimento, genero, role) values
-  (:'pastor_id', 'pastor@teste', 'Pastor Teste', '11900000001', '1980-01-01', 'masculino', 'PASTOR');
+-- o pastor de teste também cuida do financeiro (acesso_financeiro); a seção PASTOR testa o pastor sem ele
+insert into public.koinonia_profiles (id, email, nome_completo, celular, data_nascimento, genero, role, acesso_financeiro) values
+  (:'pastor_id', 'pastor@teste', 'Pastor Teste', '11900000001', '1980-01-01', 'masculino', 'PASTOR', true);
 -- o perfil do MEMBRO é criado pelo próprio usuário, na seção "Cadastro público"
 
 -- ministérios próprios do teste (não depende dos ministérios reais da igreja)
@@ -107,11 +108,14 @@ reset role;
 select koinonia_teste_como('membro');
 set local role authenticated;
 -- tenta se cadastrar já como ADMIN, num GC e com e-mail falso
-insert into koinonia_profiles (id, email, nome_completo, celular, data_nascimento, genero, role, gc_id)
-select auth.uid(), 'falso@x', 'Membro Teste', '11900000002', '1995-01-01', 'feminino', 'ADMIN', (select id from koinonia_gcs limit 1);
+insert into koinonia_profiles (id, email, nome_completo, celular, data_nascimento, genero, role, gc_id, acesso_financeiro)
+select auth.uid(), 'falso@x', 'Membro Teste', '11900000002', '1995-01-01', 'feminino', 'ADMIN', (select id from koinonia_gcs limit 1), true;
 select koinonia_teste_ok((select role = 'MEMBRO' from koinonia_profiles where id = auth.uid()), 'conta nova entra sempre como MEMBRO (mesmo pedindo ADMIN)');
 select koinonia_teste_ok((select gc_id is null and ativo and email <> 'falso@x' from koinonia_profiles where id = auth.uid()),
   'GC, status e e-mail também são definidos pelo banco');
+select koinonia_teste_ok((select not acesso_financeiro from koinonia_profiles where id = auth.uid()) and not koinonia_pode_financeiro(),
+  'conta nova nunca nasce com acesso ao financeiro');
+select koinonia_teste_bloqueia('update koinonia_profiles set acesso_financeiro = true where id = auth.uid()', 'membro não se dá acesso ao financeiro');
 select koinonia_teste_bloqueia(
   format('insert into koinonia_profiles (id, email, nome_completo, celular, data_nascimento, genero) values (%L, ''x@x'', ''Fulano Tal'', ''11999999999'', ''2000-01-01'', ''masculino'')', current_setting('teste.externo')),
   'não cria perfil para outra pessoa');
@@ -726,6 +730,24 @@ with u as (update koinonia_eventos set titulo = 'Evento Editado' where id = '999
 select koinonia_teste_ok(count(*) = 1, 'edita evento') from u;
 with u as (update koinonia_pastores set ordem = ordem returning 1)
 select koinonia_teste_ok(count(*) = (select count(*) from koinonia_pastores), 'edita conteúdo do site') from u;
+select koinonia_teste_bloqueia(format('update koinonia_profiles set acesso_financeiro = true where id = %L', current_setting('teste.membro')),
+  'não libera o financeiro para outra pessoa');
+select koinonia_teste_bloqueia('update koinonia_profiles set acesso_financeiro = false where id = auth.uid()', 'não mexe no próprio acesso ao financeiro');
+reset role;
+-- pastor sem acesso_financeiro
+select set_config('request.jwt.claims', '', true);
+update public.koinonia_profiles set acesso_financeiro = false where id = :'pastor_id';
+select koinonia_teste_como('pastor');
+set local role authenticated;
+select koinonia_teste_ok(not koinonia_pode_financeiro(), 'pastor sem acesso ao financeiro não entra no financeiro');
+select koinonia_teste_ok((select count(*) from koinonia_financeiro_entradas) = 0, 'pastor sem acesso ao financeiro não vê entradas');
+select koinonia_teste_bloqueia($$insert into koinonia_financeiro_entradas (data, categoria, valor, forma_pagamento) values (current_date, 'oferta', 10, 'dinheiro')$$,
+  'pastor sem acesso ao financeiro não lança entradas');
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.koinonia_profiles set acesso_financeiro = true where id = :'pastor_id';
+select koinonia_teste_como('pastor');
+set local role authenticated;
 -- torna o membro líder do Teste Ministério A
 insert into koinonia_ministerio_membros (ministerio_id, profile_id, is_lider)
 select id, current_setting('teste.membro')::uuid, true from koinonia_ministerios where nome = 'Teste Ministério A';
@@ -764,6 +786,10 @@ set local role authenticated;
 with u as (update koinonia_profiles set role = 'ADMIN' where id = current_setting('teste.pastor')::uuid returning 1)
 select koinonia_teste_ok(count(*) = 1, 'altera o papel de outra pessoa') from u;
 select koinonia_teste_bloqueia('update koinonia_profiles set role = ''MEMBRO'' where id = auth.uid()', 'não altera o próprio papel');
+with u as (update koinonia_profiles set acesso_financeiro = true where id = current_setting('teste.membro')::uuid returning 1)
+select koinonia_teste_ok(count(*) = 1, 'libera o financeiro para outra pessoa') from u;
+update koinonia_profiles set acesso_financeiro = false where id = current_setting('teste.membro')::uuid;
+select koinonia_teste_bloqueia('update koinonia_profiles set acesso_financeiro = true where id = auth.uid()', 'não mexe no próprio acesso ao financeiro');
 select koinonia_teste_bloqueia('update koinonia_profiles set ativo = false where id = auth.uid()', 'não se desativa');
 update koinonia_profiles set role = 'MEMBRO' where id = current_setting('teste.membro')::uuid;
 select koinonia_teste_ok((select role = 'LIDER_MINISTERIO' from koinonia_profiles where id = current_setting('teste.membro')::uuid),

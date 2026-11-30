@@ -1,9 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { autorizar, SEM_PERMISSAO } from "@/lib/actions";
+import { autorizarFinanceiro, SEM_PERMISSAO } from "@/lib/actions";
 import { erroValidacao, mensagemErroBanco } from "@/lib/errors";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import {
@@ -18,7 +17,7 @@ function revalidar() {
 }
 
 export async function salvarCarteira(id: string | null, input: CarteiraInput): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
   const parsed = carteiraSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
 
@@ -43,7 +42,7 @@ export async function salvarCarteira(id: string | null, input: CarteiraInput): P
 
 /** Desativar esconde a conta dos novos lançamentos; o histórico continua */
 export async function alternarCarteira(id: string, ativa: boolean): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
   const supabase = await createClient();
   const { error } = await supabase
     .from("koinonia_financeiro_carteiras")
@@ -55,7 +54,7 @@ export async function alternarCarteira(id: string, ativa: boolean): Promise<Acti
 }
 
 export async function excluirCarteira(id: string): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
   const supabase = await createClient();
   const { error } = await supabase.from("koinonia_financeiro_carteiras").delete().eq("id", id);
   if (error) {
@@ -70,7 +69,7 @@ export async function excluirCarteira(id: string): Promise<ActionResult> {
 
 /** Lançamentos antigos (sem conta) passam a contar no saldo de uma conta */
 export async function atribuirSemConta(carteiraId: string): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
   const supabase = await createClient();
   const [entradas, contas] = await Promise.all([
     supabase.from("koinonia_financeiro_entradas").update({ carteira_id: carteiraId }).is("carteira_id", null).select("id"),
@@ -89,7 +88,7 @@ export async function atribuirSemConta(carteiraId: string): Promise<ActionResult
 }
 
 export async function salvarTransferencia(id: string | null, input: TransferenciaInput): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
   const parsed = transferenciaSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
 
@@ -103,7 +102,7 @@ export async function salvarTransferencia(id: string | null, input: Transferenci
 }
 
 export async function excluirTransferencia(id: string): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
   const supabase = await createClient();
   const { error } = await supabase.from("koinonia_financeiro_transferencias").delete().eq("id", id);
   if (error) return { ok: false, error: mensagemErroBanco(error) };

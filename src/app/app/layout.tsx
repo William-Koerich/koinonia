@@ -6,6 +6,7 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireProfile } from "@/lib/auth";
+import { podeFinanceiro } from "@/lib/permissions";
 import { acessoVisitantes } from "@/lib/visitantes";
 
 export const metadata: Metadata = {
@@ -26,6 +27,8 @@ async function AppShell({ children }: { children: React.ReactNode }) {
   const profile = await requireProfile();
   // o menu de Visitantes abre para quem está na Porta Principal no dia e para quem acompanha algum visitante
   const liberados = (await acessoVisitantes(profile)) ? ["/app/visitantes"] : [];
+  // pastor (ou outro papel) com acesso ao financeiro liberado pelo administrador
+  if (podeFinanceiro(profile)) liberados.push("/app/financeiro");
 
   return (
     <SidebarProvider>

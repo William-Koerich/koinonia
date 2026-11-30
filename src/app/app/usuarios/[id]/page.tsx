@@ -30,7 +30,9 @@ export default async function EditarUsuarioPage({ params }: PageProps<"/app/usua
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader titulo={usuario.nome_completo} descricao={`${usuario.email} · ${ROLE_LABEL[usuario.role]}`} />
+      <PageHeader titulo={usuario.nome_completo} descricao={[usuario.email, ROLE_LABEL[usuario.role], usuario.acesso_financeiro && "acesso ao financeiro"]
+          .filter(Boolean)
+          .join(" · ")} />
 
       {usuario.ministerios.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-2">
@@ -61,6 +63,7 @@ export default async function EditarUsuarioPage({ params }: PageProps<"/app/usua
               gc_id: usuario.gc_id,
               ativo: usuario.ativo,
               role: usuario.role === "LIDER_MINISTERIO" ? "MEMBRO" : usuario.role,
+              acesso_financeiro: usuario.acesso_financeiro,
             }}
           />
         </CardContent>

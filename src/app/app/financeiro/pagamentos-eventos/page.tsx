@@ -5,9 +5,8 @@ import { BotaoAcao } from "@/components/app/botao-acao";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
-import { requireRole } from "@/lib/auth";
+import { requireFinanceiro } from "@/lib/auth";
 import { formatarData, formatarDataHora, formatarMoeda } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { decidirInscricao } from "../../eventos/[id]/actions";
 import { ConfirmarPagamento } from "../../eventos/[id]/confirmar-pagamento";
@@ -19,7 +18,7 @@ const CAMPOS =
 
 /** Inscrições pagas aguardando a tesouraria conferir o PIX (e as confirmadas há pouco) */
 export default async function PagamentosEventosPage() {
-  await requireRole(...ROLES_FINANCEIRO);
+  await requireFinanceiro();
 
   const supabase = await createClient();
   const [{ data: pendentes, error }, { data: recentes }] = await Promise.all([

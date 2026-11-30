@@ -193,6 +193,7 @@ Para criar uma nova migration: `npx supabase migration new <nome>`. Depois de ap
 | `…2500_cantina_visitantes` | equipe da cantina vê o nome dos visitantes cadastrados na data da cantina |
 | `…2600_cantina_visitantes_confirmados` | equipe marca quais visitantes pegaram a cantina (`koinonia_cantina_confirmar_visitante`) |
 | `…2700_eventos_imagem` | imagem opcional do evento (cartaz/arte), no bucket `koinonia-site`, pasta `eventos/`; liberada para o site público |
+| `…2800_acesso_financeiro` | acesso ao financeiro por pessoa (`acesso_financeiro`): o papel PASTOR deixa de abrir o financeiro; só ADMIN libera |
 | `…2000_escala_confirmacao_trocas` | escala: confirmação/recusa de cada escalado, indisponibilidades, pedidos de troca (substituto aceita, liderança aprova), ensaio e repertório; lembrete diário pula quem recusou |
 
 ### Seed
@@ -248,13 +249,14 @@ As permissões são garantidas por **RLS e triggers no banco**. A interface só 
 | Ação | ADMIN | PASTOR | LÍDER MIN. | MEMBRO |
 |---|---|---|---|---|
 | Alterar papel de usuários | ✅ | ❌ | ❌ | ❌ |
+| Liberar o acesso ao financeiro para alguém | ✅ | ❌ | ❌ | ❌ |
 | Criar usuários | ✅ | ✅ (só Membro) | ❌ | ❌ |
 | Ver/editar usuários, ativar/desativar | ✅ | ✅ (não desativa ADMIN) | ver membros dos seus ministérios | só o próprio perfil |
 | CRUD eventos | ✅ | ✅ | ver | ver |
 | Inscrever-se em eventos | ✅ | ✅ | ✅ | ✅ (respeita o público do evento) |
 | Confirmar/recusar inscrições | ✅ | ✅ | se for o responsável pelo evento (em evento pago, só recusa) | se for o responsável pelo evento (em evento pago, só recusa) |
-| Confirmar pagamento de inscrição (lança no financeiro) | ✅ | ✅ | ❌ | ❌ |
-| Financeiro inteiro (entradas, contas, caixa, orçamento, relatório, histórico) | ✅ | ✅ | ❌ | ❌ (o papel **Tesoureiro** tem) |
+| Confirmar pagamento de inscrição (lança no financeiro) | ✅ | com acesso ao financeiro | com acesso ao financeiro | com acesso ao financeiro |
+| Financeiro inteiro (entradas, contas, caixa, orçamento, relatório, histórico) | ✅ | com acesso ao financeiro | com acesso ao financeiro | com acesso ao financeiro (o papel **Tesoureiro** sempre tem) |
 | Check-in e lista de presença do evento | ✅ | ✅ | se for o responsável pelo evento | se for o responsável pelo evento |
 | CRUD ministérios | ✅ | ✅ | ver | ver |
 | Vincular membros a ministério / aprovar pedidos | ✅ | ✅ | só nos que lidera, só membros comuns | ❌ (pode **pedir para participar**) |
@@ -268,7 +270,6 @@ As permissões são garantidas por **RLS e triggers no banco**. A interface só 
 | Registrar vendas e pagamentos da cantina | ✅ | ✅ | se a equipe dele estiver escalada (até 7 dias depois da data) | se o GC/ministério dele estiver escalado (até 7 dias depois); o **Tesoureiro** a qualquer momento |
 | Ver avisos | ✅ (inclusive encerrados) | ✅ (inclusive encerrados) | vigentes | vigentes |
 | Publicar avisos | ✅ | ✅ | ❌ | ❌ |
-| Financeiro (entradas e contas a pagar) | ✅ | ✅ | ❌ | ❌ |
 | Enviar notificações e definir as regras | ✅ | ✅ | ❌ | ❌ |
 | Visitantes (histórico completo) | ✅ | ✅ | ❌ | ❌ |
 | Visitantes do dia (cadastrar/ver) | ✅ | ✅ | se escalado hoje na Porta Principal | se escalado hoje na Porta Principal |
@@ -281,6 +282,7 @@ Regras automáticas:
 
 - **LIDER_MINISTERIO é derivado**: marcar alguém como líder de um ministério promove a pessoa de MEMBRO para LIDER_MINISTERIO; deixar de liderar todos volta para MEMBRO. ADMIN e PASTOR nunca são rebaixados.
 - Ninguém altera o próprio papel nem desativa a si mesmo.
+- **Acesso ao financeiro**: administradores e o papel **Tesoureiro** sempre têm. Os demais (por exemplo, o pastor que é tesoureiro) só com a chave *Acesso ao financeiro* ligada pelo administrador em **Usuários** (coluna `koinonia_profiles.acesso_financeiro`; ninguém muda o próprio). O papel Pastor sozinho não abre o financeiro. As notificações do financeiro vão para quem tem acesso.
 - **Usuário inativo** não entra em `/app`, não pode ser escalado e não lê dados da área logada.
 - **Escala**: a mesma pessoa não pode ter duas funções na mesma escala, e o número de vagas da função não pode ser excedido. Estar em duas escalas no mesmo dia é permitido, com aviso.
   - **Confirmação**: quem é escalado começa como *aguardando* e confirma ou recusa (com motivo) pelo app: em **Escala → Suas próximas escalas**, na página da escala ou no Início. A recusa avisa ADMIN/PASTOR por push. Na página da escala a liderança vê confirmados, sem resposta e quem não pode (com o motivo) e tem o botão *Lembrar quem não respondeu* (um push por pessoa por dia). Trocar a pessoa de uma vaga volta a resposta para *aguardando*.
@@ -293,7 +295,7 @@ Regras automáticas:
 - **Acompanhamento de visitantes**: cada visitante tem uma situação (novo, em contato, frequentando, membro ou sem interesse) e um responsável, escolhido por ADMIN/PASTOR entre os membros ativos. O responsável recebe uma notificação, passa a ver o visitante em **Visitantes → Meus visitantes** e registra cada contato (data, como foi feito e o resultado), já atualizando a situação. Na lista, os filtros mostram quem está sem responsável e cada situação. **Tornar membro** abre o cadastro de usuário com o nome e o celular do visitante; ao criar o acesso, o visitante fica ligado ao perfil e marcado como membro. Em **Notificações → Regras**, o resumo diário (padrão 21h) avisa pastores e administradores, por exemplo “3 visitantes no culto de hoje”, só nos dias com visitante cadastrado.
 - **PWA e notificações push**: o site é instalável (`src/app/manifest.ts`, ícones em `public/icons/`, service worker em `public/sw.js`). Cada pessoa ativa as notificações em **Meu perfil** (ou no convite do Início); no iPhone é preciso antes *Adicionar à Tela de Início* (iOS 16.4+). Em **Notificações**, ADMIN e PASTOR enviam mensagens na hora ou agendadas (todos, homens, mulheres, um ministério ou um GC) e veem o histórico; em **Regras automáticas** definem: lembrete diário de escala (a partir de N dias antes, num horário), notificação ao publicar aviso, ao cadastrar evento, lembretes de evento (15, 7 dias antes, no dia... num horário) e na hora em que o evento começa. O disparo: pg_cron → `POST /api/notificacoes/disparar` (a cada 5 min) → `koinonia_notificacoes_gerar_automaticas()` põe na fila o que venceu (a coluna `chave` impede repetição) → envio com `web-push`; aparelhos que desinstalaram (404/410) são removidos. Avisos, eventos novos e "enviar agora" saem na hora via `after()`.
 - **Financeiro — visão geral** (`/app/financeiro`): dashboard do mês escolhido com o saldo do mês (entradas − despesas pagas, regime de caixa), saldo do mês passado e do ano, variação contra o mês anterior, o que falta pagar e as vencidas; gráficos dos últimos 12 meses (entradas × despesas e saldo de cada mês, em SVG próprio, sem biblioteca), entradas e despesas por categoria, próximos vencimentos (15 dias) e os 12 meses em tabela. Cores dos gráficos nos tokens `--viz-*` de `globals.css` (validadas para daltonismo nos temas claro e escuro).
-- **Financeiro — entradas**: em **Financeiro → Entradas**, ADMIN, PASTOR e TESOUREIRO lançam o que a igreja recebeu (dízimo, oferta, primícias, doação, inscrição em evento ou outra), com data, valor, forma de recebimento, a conta onde entrou e, opcionalmente, quem contribuiu (membro com conta ou nome livre). A tela mostra o mês com total geral e por categoria (clicar numa categoria filtra a lista). Quem acessa o financeiro é definido por `koinonia_pode_financeiro()` no banco e `ROLES_FINANCEIRO` em `src/lib/permissions.ts`.
+- **Financeiro — entradas**: em **Financeiro → Entradas**, quem tem acesso ao financeiro lança o que a igreja recebeu (dízimo, oferta, primícias, doação, inscrição em evento ou outra), com data, valor, forma de recebimento, a conta onde entrou e, opcionalmente, quem contribuiu (membro com conta ou nome livre). A tela mostra o mês com total geral e por categoria (clicar numa categoria filtra a lista). Quem acessa o financeiro é definido por `koinonia_pode_financeiro()` no banco e `podeFinanceiro()` em `src/lib/permissions.ts` (ADMIN, TESOUREIRO ou `acesso_financeiro`).
 - **Papel Tesoureiro**: em *Usuários*, o ADMIN pode definir alguém como **Tesoureiro**: um membro comum que acessa todo o financeiro (e confirma pagamentos de inscrição), sem gerenciar escalas, eventos, usuários ou o site.
 - **Financeiro — contas e caixa** (`/app/financeiro/contas-e-caixa`): cadastro das contas bancárias, do caixa (dinheiro) e de aplicações, cada uma com o **saldo inicial** numa data (o do extrato). Daí em diante o saldo de cada conta = saldo inicial + entradas − pagamentos ± transferências (`koinonia_financeiro_saldos(até)`). Cada entrada informa onde o dinheiro entrou e cada pagamento de onde saiu (dinheiro sugere o caixa; o resto, a conta principal). **Transferências** registram o dinheiro que muda de conta (ex.: depósito da oferta no banco) sem contar como entrada ou despesa. Lançamentos de antes das contas existirem aparecem com aviso e podem ser atribuídos todos de uma vez. No código a tabela chama `koinonia_financeiro_carteiras`, para não confundir com contas a pagar.
 - **Comprovantes**: entradas e contas a pagar aceitam fotos e PDFs (até 10 MB), pelo ícone de clipe. Os arquivos ficam no bucket **privado** `koinonia-financeiro` e só abrem por link temporário (5 min) para quem acessa o financeiro.

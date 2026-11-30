@@ -6,10 +6,9 @@ import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireRole } from "@/lib/auth";
+import { requireFinanceiro } from "@/lib/auth";
 import { getCarteiras } from "@/lib/data/financeiro";
 import { formatarData, formatarMoeda, formatarMoedaInput, hojeISO } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { rotuloTipoCarteira } from "@/lib/validation/financeiro";
@@ -25,7 +24,7 @@ const ICONE = { banco: LandmarkIcon, caixa: BanknoteIcon, aplicacao: PiggyBankIc
 
 /** Saldo de cada conta (banco, caixa, aplicação) e as transferências entre elas */
 export default async function ContasECaixaPage() {
-  await requireRole(...ROLES_FINANCEIRO);
+  await requireFinanceiro();
   const hoje = hojeISO();
 
   const supabase = await createClient();

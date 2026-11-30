@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { podeFinanceiro } from "@/lib/permissions";
 import type { Profile, Role } from "@/lib/types";
 
 /**
@@ -48,5 +49,12 @@ export async function requireProfile(): Promise<Profile> {
 export async function requireRole(...roles: Role[]): Promise<Profile> {
   const profile = await requireProfile();
   if (!roles.includes(profile.role)) redirect("/app");
+  return profile;
+}
+
+/** Exige acesso ao financeiro; senão volta para o dashboard. */
+export async function requireFinanceiro(): Promise<Profile> {
+  const profile = await requireProfile();
+  if (!podeFinanceiro(profile)) redirect("/app");
   return profile;
 }

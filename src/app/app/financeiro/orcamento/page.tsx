@@ -7,10 +7,9 @@ import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireRole } from "@/lib/auth";
+import { requireFinanceiro } from "@/lib/auth";
 import { getOrcamento, type LinhaOrcamento } from "@/lib/data/financeiro";
 import { formatarMoeda, formatarMoedaInput, hojeISO } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { copiarOrcamento, excluirOrcamento } from "./actions";
@@ -29,7 +28,7 @@ function fracaoDoAno(ano: number, hoje: string) {
 }
 
 export default async function OrcamentoPage({ searchParams }: PageProps<"/app/financeiro/orcamento">) {
-  await requireRole(...ROLES_FINANCEIRO);
+  await requireFinanceiro();
   const params = await searchParams;
   const hoje = hojeISO();
   const anoAtual = Number(hoje.slice(0, 4));

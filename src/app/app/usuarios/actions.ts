@@ -100,10 +100,14 @@ export async function atualizarUsuario(id: string, input: UsuarioEdicaoInput): P
 
   const parsed = usuarioEdicaoSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
-  const { role, ...dados } = parsed.data;
+  const { role, acesso_financeiro, ...dados } = parsed.data;
 
   const supabase = await createClient();
-  const { data: atual } = await supabase.from("koinonia_profiles").select("role").eq("id", id).maybeSingle();
+  const { data: atual } = await supabase
+    .from("koinonia_profiles")
+    .select("role, acesso_financeiro")
+    .eq("id", id)
+    .maybeSingle();
   if (!atual) return { ok: false, error: "Usuário não encontrado." };
 
   // MEMBRO e LIDER_MINISTERIO aparecem como "Membro" no formulário; o banco
@@ -113,12 +117,16 @@ export async function atualizarUsuario(id: string, input: UsuarioEdicaoInput): P
   if (mudouPapel && editor.role !== "ADMIN") {
     return { ok: false, error: "Apenas administradores podem alterar papéis." };
   }
+  const mudouFinanceiro = acesso_financeiro !== atual.acesso_financeiro;
+  if (mudouFinanceiro && editor.role !== "ADMIN") {
+    return { ok: false, error: "Apenas administradores liberam o acesso ao financeiro." };
+  }
 
   // Os triggers do banco ainda barram: alterar o próprio papel, desativar a si
   // mesmo e pastor desativando administrador
   const { error } = await supabase
     .from("koinonia_profiles")
-    .update(mudouPapel ? { ...dados, role } : dados)
+    .update({ ...dados, ...(mudouPapel && { role }), ...(mudouFinanceiro && { acesso_financeiro }) })
     .eq("id", id);
   if (error) return { ok: false, error: mensagemErroBanco(error) };
 

@@ -8,9 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireRole } from "@/lib/auth";
+import { requireFinanceiro } from "@/lib/auth";
 import { formatarData, formatarMoeda, hojeISO } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import {
@@ -27,7 +26,7 @@ import { MesNavegacao } from "./_componentes/mes-navegacao";
 export const metadata: Metadata = { title: "Financeiro" };
 
 export default async function FinanceiroPage({ searchParams }: PageProps<"/app/financeiro">) {
-  await requireRole(...ROLES_FINANCEIRO);
+  await requireFinanceiro();
 
   return (
     <Suspense fallback={<Carregando />}>

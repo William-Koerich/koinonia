@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/table";
 import { requireProfile } from "@/lib/auth";
 import { formatarDataLonga, formatarHora, formatarMoeda, formatarMoedaInput, hojeISO } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
+import { podeFinanceiro } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { FORMAS_CANTINA, type FormaCantina } from "@/lib/validation/cantina";
@@ -150,7 +150,7 @@ export default async function CantinaDiaPage({ params }: PageProps<"/app/cantina
         </div>
       )}
 
-      {(equipe || ROLES_FINANCEIRO.includes(profile.role)) && itens.length > 0 && (
+      {(equipe || podeFinanceiro(profile)) && itens.length > 0 && (
         <Reservas
           cantinaId={cantina.id}
           podeVender={!!podeVender}

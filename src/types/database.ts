@@ -1143,14 +1143,14 @@ isOneToOne: false
                   ]
                 },"koinonia_profiles": {
                   Row: {
-                    "ativo": boolean,"celular": string,"created_at": string,"data_nascimento": string,"email": string,"gc_id": string | null,"genero": Database["public"]['Enums']["koinonia_genero"],"id": string,"nome_completo": string,"role": Database["public"]['Enums']["koinonia_user_role"],"updated_at": string
+                    "acesso_financeiro": boolean,"ativo": boolean,"celular": string,"created_at": string,"data_nascimento": string,"email": string,"gc_id": string | null,"genero": Database["public"]['Enums']["koinonia_genero"],"id": string,"nome_completo": string,"role": Database["public"]['Enums']["koinonia_user_role"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ativo"?: boolean,"celular": string,"created_at"?: string,"data_nascimento": string,"email": string,"gc_id"?: string | null,"genero": Database["public"]['Enums']["koinonia_genero"],"id": string,"nome_completo": string,"role"?: Database["public"]['Enums']["koinonia_user_role"],"updated_at"?: string
+                    "acesso_financeiro"?: boolean,"ativo"?: boolean,"celular": string,"created_at"?: string,"data_nascimento": string,"email": string,"gc_id"?: string | null,"genero": Database["public"]['Enums']["koinonia_genero"],"id": string,"nome_completo": string,"role"?: Database["public"]['Enums']["koinonia_user_role"],"updated_at"?: string
                   }
                   Update: {
-                    "ativo"?: boolean,"celular"?: string,"created_at"?: string,"data_nascimento"?: string,"email"?: string,"gc_id"?: string | null,"genero"?: Database["public"]['Enums']["koinonia_genero"],"id"?: string,"nome_completo"?: string,"role"?: Database["public"]['Enums']["koinonia_user_role"],"updated_at"?: string
+                    "acesso_financeiro"?: boolean,"ativo"?: boolean,"celular"?: string,"created_at"?: string,"data_nascimento"?: string,"email"?: string,"gc_id"?: string | null,"genero"?: Database["public"]['Enums']["koinonia_genero"],"id"?: string,"nome_completo"?: string,"role"?: Database["public"]['Enums']["koinonia_user_role"],"updated_at"?: string
                   }
                   Relationships: [
                     {

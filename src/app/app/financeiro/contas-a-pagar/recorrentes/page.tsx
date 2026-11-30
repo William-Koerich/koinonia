@@ -6,10 +6,9 @@ import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { requireRole } from "@/lib/auth";
+import { requireFinanceiro } from "@/lib/auth";
 import { getMinisteriosOpcoes } from "@/lib/data/app";
 import { formatarData, formatarMoeda, formatarMoedaInput, hojeISO } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { rotuloDespesa, rotuloFrequencia } from "@/lib/validation/financeiro";
@@ -20,7 +19,7 @@ import { RecorrenciaDialog } from "./recorrencia-dialog";
 export const metadata: Metadata = { title: "Contas recorrentes" };
 
 export default async function RecorrentesPage() {
-  await requireRole(...ROLES_FINANCEIRO);
+  await requireFinanceiro();
   const hoje = hojeISO();
 
   const supabase = await createClient();

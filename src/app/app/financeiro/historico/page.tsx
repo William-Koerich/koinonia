@@ -5,10 +5,9 @@ import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { requireRole } from "@/lib/auth";
+import { requireFinanceiro } from "@/lib/auth";
 import { getMinisteriosOpcoes, getPessoas } from "@/lib/data/app";
 import { getCarteiras } from "@/lib/data/financeiro";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { mudancas, quando, resumo, TABELAS, type Tabela } from "./descrever";
@@ -26,7 +25,7 @@ const ACAO = {
 
 /** Quem criou, alterou ou excluiu o quê no financeiro (registro gravado pelo banco, só leitura) */
 export default async function HistoricoPage({ searchParams }: PageProps<"/app/financeiro/historico">) {
-  await requireRole(...ROLES_FINANCEIRO);
+  await requireFinanceiro();
   const params = await searchParams;
   const registro = typeof params.registro === "string" && UUID.test(params.registro) ? params.registro : null;
   const tabela = typeof params.tabela === "string" && params.tabela in TABELAS ? (params.tabela as Tabela) : null;

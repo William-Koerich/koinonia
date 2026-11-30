@@ -1,11 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { autorizar, SEM_PERMISSAO } from "@/lib/actions";
+import { autorizarFinanceiro, SEM_PERMISSAO } from "@/lib/actions";
 import { removerArquivosDe } from "@/lib/data/financeiro";
 import { erroValidacao, mensagemErroBanco } from "@/lib/errors";
 import { hojeISO } from "@/lib/format";
-import { ROLES_FINANCEIRO } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import {
@@ -35,7 +34,7 @@ async function gerarContas(supabase: Supabase, ateData?: string) {
 // ---------------------------------------------------------------- contas
 
 export async function salvarConta(id: string | null, input: ContaInput): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = contaSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -72,7 +71,7 @@ export async function salvarConta(id: string | null, input: ContaInput): Promise
 }
 
 export async function pagarConta(id: string, input: PagamentoInput): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = pagamentoSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -89,7 +88,7 @@ export async function pagarConta(id: string, input: PagamentoInput): Promise<Act
 }
 
 export async function desfazerPagamento(id: string): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -104,7 +103,7 @@ export async function desfazerPagamento(id: string): Promise<ActionResult> {
 
 /** Conta avulsa é apagada; conta recorrente é cancelada (senão seria gerada de novo) */
 export async function excluirConta(id: string): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { data: conta } = await supabase.from("koinonia_financeiro_contas").select("recorrencia_id").eq("id", id).maybeSingle();
@@ -124,7 +123,7 @@ export async function excluirConta(id: string): Promise<ActionResult> {
 }
 
 export async function reativarConta(id: string): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { error } = await supabase.from("koinonia_financeiro_contas").update({ status: "pendente" }).eq("id", id);
@@ -141,7 +140,7 @@ export async function reativarConta(id: string): Promise<ActionResult> {
  * Contas pagas ou já vencidas ficam como estão (são histórico).
  */
 export async function salvarRecorrencia(id: string, input: RecorrenciaInput): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = recorrenciaSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -182,7 +181,7 @@ export async function salvarRecorrencia(id: string, input: RecorrenciaInput): Pr
 
 /** Para de gerar contas e apaga as que ainda iam vencer (as pagas e as vencidas ficam) */
 export async function encerrarRecorrencia(id: string): Promise<ActionResult> {
-  if (!(await autorizar(...ROLES_FINANCEIRO))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizarFinanceiro())) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { error } = await supabase.from("koinonia_financeiro_recorrencias").update({ ativa: false }).eq("id", id);

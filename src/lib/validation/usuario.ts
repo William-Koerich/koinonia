@@ -9,7 +9,7 @@ import { perfilSchema } from "./perfil";
  */
 export const PAPEIS_ATRIBUIVEIS = [
   { value: "MEMBRO", label: "Membro" },
-  // membro com acesso ao financeiro (entradas, contas, relatórios), sem gerenciar o resto
+  // só o financeiro (entradas, contas, relatórios), sem gerenciar o resto
   { value: "TESOUREIRO", label: "Tesoureiro" },
   { value: "PASTOR", label: "Pastor" },
   { value: "ADMIN", label: "Administrador" },
@@ -21,6 +21,8 @@ export const usuarioEdicaoSchema = perfilSchema.extend({
   gc_id: idOpcional,
   ativo: z.boolean(),
   role: papelSchema,
+  // financeiro para quem não é ADMIN nem TESOUREIRO (ex.: o pastor que é tesoureiro)
+  acesso_financeiro: z.boolean(),
 });
 
 export type UsuarioEdicaoInput = z.input<typeof usuarioEdicaoSchema>;

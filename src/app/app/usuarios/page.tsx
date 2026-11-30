@@ -64,7 +64,7 @@ async function Tabela({ searchParams }: Pick<PageProps<"/app/usuarios">, "search
   let query = supabase
     .from("koinonia_profiles")
     .select(
-      "id, nome_completo, email, celular, role, ativo, gc:koinonia_gcs!koinonia_profiles_gc_id_fkey(nome), ministerios:koinonia_ministerio_membros(is_lider, ministerio:koinonia_ministerios(nome))",
+      "id, nome_completo, email, celular, role, ativo, acesso_financeiro, gc:koinonia_gcs!koinonia_profiles_gc_id_fkey(nome), ministerios:koinonia_ministerio_membros(is_lider, ministerio:koinonia_ministerios(nome))",
     )
     .order("nome_completo");
 
@@ -128,7 +128,10 @@ async function Tabela({ searchParams }: Pick<PageProps<"/app/usuarios">, "search
                 </TableCell>
                 <TableCell className="hidden md:table-cell">{formatarCelular(u.celular)}</TableCell>
                 <TableCell>
-                  <Badge variant={u.role === "MEMBRO" ? "secondary" : "default"}>{ROLE_LABEL[u.role]}</Badge>
+                  <div className="flex flex-wrap gap-1">
+                    <Badge variant={u.role === "MEMBRO" ? "secondary" : "default"}>{ROLE_LABEL[u.role]}</Badge>
+                    {u.acesso_financeiro && <Badge variant="outline">Financeiro</Badge>}
+                  </div>
                 </TableCell>
                 <TableCell className="hidden lg:table-cell">{u.gc?.nome ?? "—"}</TableCell>
                 <TableCell className="hidden lg:table-cell">
