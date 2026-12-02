@@ -363,14 +363,14 @@ isOneToOne: false
                   ]
                 },"koinonia_cantina_vendas": {
                   Row: {
-                    "cantina_id": string,"created_at": string,"forma": Database["public"]['Enums']["koinonia_forma_pagamento"],"id": string,"item_id": string,"quantidade": number,"registrado_por": string | null,"reserva_id": string | null,"valor": number
+                    "cantina_id": string,"created_at": string,"descricao": string | null,"forma": Database["public"]['Enums']["koinonia_forma_pagamento"],"id": string,"item_id": string | null,"quantidade": number,"registrado_por": string | null,"reserva_id": string | null,"valor": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "cantina_id": string,"created_at"?: string,"forma": Database["public"]['Enums']["koinonia_forma_pagamento"],"id"?: string,"item_id": string,"quantidade": number,"registrado_por"?: string | null,"reserva_id"?: string | null,"valor": number
+                    "cantina_id": string,"created_at"?: string,"descricao"?: string | null,"forma": Database["public"]['Enums']["koinonia_forma_pagamento"],"id"?: string,"item_id"?: string | null,"quantidade": number,"registrado_por"?: string | null,"reserva_id"?: string | null,"valor": number
                   }
                   Update: {
-                    "cantina_id"?: string,"created_at"?: string,"forma"?: Database["public"]['Enums']["koinonia_forma_pagamento"],"id"?: string,"item_id"?: string,"quantidade"?: number,"registrado_por"?: string | null,"reserva_id"?: string | null,"valor"?: number
+                    "cantina_id"?: string,"created_at"?: string,"descricao"?: string | null,"forma"?: Database["public"]['Enums']["koinonia_forma_pagamento"],"id"?: string,"item_id"?: string | null,"quantidade"?: number,"registrado_por"?: string | null,"reserva_id"?: string | null,"valor"?: number
                   }
                   Relationships: [
                     {

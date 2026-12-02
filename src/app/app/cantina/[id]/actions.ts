@@ -9,6 +9,7 @@ import type { ActionResult } from "@/lib/types";
 import {
   itemCantinaSchema,
   reservaCantinaSchema,
+  vendaCantinaCampos,
   vendaCantinaSchema,
   type FormaCantina,
   type ItemCantinaInput,
@@ -112,16 +113,25 @@ export async function removerReserva(cantinaId: string, reservaId: string): Prom
 
 // ------------------------------------------------------------ vendas (equipe e tesouraria)
 
-/** Venda no balcão; o banco soma tudo numa entrada do financeiro por forma de pagamento */
+/**
+ * Venda no balcão (item do cardápio ou avulsa, com descrição); o banco soma
+ * tudo numa entrada do financeiro por forma de pagamento
+ */
 export async function registrarVenda(cantinaId: string, input: VendaCantinaInput): Promise<ActionResult> {
   const parsed = vendaCantinaSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
 
   const supabase = await createClient();
-  // valor null: o banco usa preço × quantidade
+  // valor null: o banco usa preço × quantidade (só item do cardápio; avulsa exige valor)
+  const { item_id, descricao, ...venda } = parsed.data;
   const { error } = await supabase
     .from("koinonia_cantina_vendas")
-    .insert({ ...parsed.data, valor: parsed.data.valor as number, cantina_id: cantinaId });
+    .insert({
+      ...venda,
+      ...(item_id ? { item_id } : { descricao }),
+      valor: parsed.data.valor as number,
+      cantina_id: cantinaId,
+    });
   if (error) return { ok: false, error: error.code === "42501" ? SEM_PERMISSAO_VENDA : mensagemErroBanco(error) };
 
   revalidarVendas(cantinaId);
@@ -135,7 +145,7 @@ export async function pagarReserva(
   forma: FormaCantina,
   valor: string,
 ): Promise<ActionResult> {
-  const parsed = vendaCantinaSchema.pick({ forma: true, valor: true }).safeParse({ forma, valor });
+  const parsed = vendaCantinaCampos.pick({ forma: true, valor: true }).safeParse({ forma, valor });
   if (!parsed.success) return erroValidacao(parsed.error);
 
   const supabase = await createClient();

@@ -404,6 +404,18 @@ delete from koinonia_cantina_vendas where cantina_id = '99999999-0000-4000-a000-
 select koinonia_teste_ok((select count(*) = 1 and bool_and(forma_pagamento = 'pix')
                             from koinonia_financeiro_entradas where cantina_id = '99999999-0000-4000-a000-0000000000c2'),
   'desfazer a venda tira o valor da entrada');
+-- venda avulsa (bebida, promoção): descrição e valor, sem item nem estoque
+with v as (insert into koinonia_cantina_vendas (cantina_id, descricao, quantidade, valor, forma)
+           values ('99999999-0000-4000-a000-0000000000c2', 'Refrigerante lata', 2, 10, 'dinheiro') returning item_id, descricao)
+select koinonia_teste_ok((select item_id is null and descricao = 'Refrigerante lata' from v), 'registra venda avulsa');
+select koinonia_teste_ok((select valor = 10 from koinonia_financeiro_entradas
+                           where cantina_id = '99999999-0000-4000-a000-0000000000c2' and forma_pagamento = 'dinheiro'),
+  'venda avulsa entra no financeiro da cantina');
+select koinonia_teste_bloqueia($$insert into koinonia_cantina_vendas (cantina_id, descricao, quantidade, forma)
+  values ('99999999-0000-4000-a000-0000000000c2', 'Promoção', 1, 'pix')$$, 'venda avulsa exige o valor');
+select koinonia_teste_bloqueia($$insert into koinonia_cantina_vendas (cantina_id, quantidade, valor, forma)
+  values ('99999999-0000-4000-a000-0000000000c2', 1, 5, 'pix')$$, 'venda sem item exige descrição');
+delete from koinonia_cantina_vendas where cantina_id = '99999999-0000-4000-a000-0000000000c2' and descricao is not null;
 reset role;
 
 select koinonia_teste_como('membro');

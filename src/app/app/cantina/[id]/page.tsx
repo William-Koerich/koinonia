@@ -185,7 +185,7 @@ async function Reservas({ cantinaId, itens, podeVender }: { cantinaId: string; i
       ),
     supabase
       .from("koinonia_cantina_vendas")
-      .select("id, item_id, reserva_id, quantidade, valor, forma, created_at")
+      .select("id, item_id, descricao, reserva_id, quantidade, valor, forma, created_at")
       .eq("cantina_id", cantinaId)
       .order("created_at", { ascending: false }),
     // visitantes cadastrados na data da cantina (só o nome), para a equipe saber que tem visitante
@@ -414,11 +414,19 @@ async function Reservas({ cantinaId, itens, podeVender }: { cantinaId: string; i
               </TableHeader>
               <TableBody>
                 {balcao.map((v) => {
-                  const nomeItem = itemPorId.get(v.item_id)?.nome ?? "Item";
+                  // avulsa (bebida, promoção) não tem item: mostra a descrição
+                  const nomeItem = v.item_id ? (itemPorId.get(v.item_id)?.nome ?? "Item") : (v.descricao ?? "Venda avulsa");
                   return (
                     <TableRow key={v.id}>
                       <TableCell className="tabular-nums">{formatarHora(v.created_at)}</TableCell>
-                      <TableCell className="font-medium">{nomeItem}</TableCell>
+                      <TableCell className="font-medium">
+                        {nomeItem}
+                        {!v.item_id && (
+                          <Badge variant="outline" className="ml-2">
+                            avulsa
+                          </Badge>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right tabular-nums">{v.quantidade}</TableCell>
                       <TableCell>{ROTULO_FORMA[v.forma as FormaCantina]}</TableCell>
                       <TableCell className="text-right font-medium tabular-nums">{formatarMoeda(Number(v.valor))}</TableCell>

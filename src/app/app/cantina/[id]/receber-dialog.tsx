@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatarMoeda, formatarMoedaInput } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -27,10 +28,14 @@ const ICONE_FORMA = { pix: QrCodeIcon, dinheiro: BanknoteIcon, cartao: CreditCar
 
 const valorInput = (v: number | null) => (v === null ? "" : formatarMoedaInput(v.toFixed(2)));
 
+/** Opção do seletor para a venda avulsa (fora do cardápio) */
+const AVULSA = "avulsa";
+
 /**
  * Recebimento na cantina: paga uma reserva (item e quantidade já definidos) ou
- * registra uma venda no balcão (escolhe item e quantidade). O valor vem do
- * preço e pode ser ajustado (ex.: desconto, item sem preço).
+ * registra uma venda no balcão (escolhe item e quantidade, ou descreve uma
+ * venda avulsa: bebida, promoção). O valor vem do preço e pode ser ajustado
+ * (ex.: desconto, item sem preço); na avulsa, é informado.
  */
 export function ReceberDialog({
   cantinaId,
@@ -49,15 +54,19 @@ export function ReceberDialog({
   const [quantidade, setQuantidade] = useState(1);
   const [forma, setForma] = useState<FormaCantina | null>(null);
   const [valor, setValor] = useState("");
+  const [descricao, setDescricao] = useState("");
   const [pending, startTransition] = useTransition();
 
+  const avulsa = itemId === AVULSA;
   const item = itens?.find((i) => i.id === itemId);
   const maximo = Math.min(200, item?.restante ?? 200);
+  const escolheu = avulsa ? descricao.trim() !== "" : !!item;
 
   function abrir(abrindo: boolean) {
     setAberto(abrindo);
     if (!abrindo) return;
     setItemId("");
+    setDescricao("");
     setQuantidade(1);
     setForma(null);
     setValor(valorInput(reserva?.valorSugerido ?? null));
@@ -79,7 +88,13 @@ export function ReceberDialog({
     startTransition(async () => {
       const result = reserva
         ? await pagarReserva(cantinaId, reserva.id, forma, valor)
-        : await registrarVenda(cantinaId, { item_id: itemId, quantidade, forma, valor });
+        : await registrarVenda(cantinaId, {
+            item_id: avulsa ? null : itemId,
+            descricao: avulsa ? descricao : "",
+            quantidade,
+            forma,
+            valor,
+          });
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -118,6 +133,7 @@ export function ReceberDialog({
                         {i.restante === 0 && " · esgotado"}
                       </SelectItem>
                     ))}
+                    <SelectItem value={AVULSA}>Outro: bebida, promoção…</SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
@@ -127,7 +143,7 @@ export function ReceberDialog({
                   variant="ghost"
                   size="icon"
                   aria-label="Diminuir"
-                  disabled={!item || quantidade <= 1}
+                  disabled={!itemId || quantidade <= 1}
                   onClick={() => escolher(itemId, quantidade - 1)}
                 >
                   <MinusIcon />
@@ -140,13 +156,27 @@ export function ReceberDialog({
                   variant="ghost"
                   size="icon"
                   aria-label="Aumentar"
-                  disabled={!item || quantidade >= maximo}
+                  disabled={!itemId || quantidade >= maximo}
                   onClick={() => escolher(itemId, quantidade + 1)}
                 >
                   <PlusIcon />
                 </Button>
               </div>
             </div>
+          )}
+
+          {avulsa && (
+            <Field>
+              <FieldLabel htmlFor="venda-descricao">O que foi vendido</FieldLabel>
+              <Input
+                id="venda-descricao"
+                value={descricao}
+                maxLength={100}
+                placeholder="Ex.: Refrigerante lata, Promoção 2 pastéis + suco"
+                onChange={(e) => setDescricao(e.target.value)}
+              />
+              <FieldDescription>Fora do cardápio: não mexe no estoque. Informe o valor total recebido.</FieldDescription>
+            </Field>
           )}
 
           <Field>
@@ -181,7 +211,7 @@ export function ReceberDialog({
         </div>
 
         <DialogFooter>
-          <Button onClick={confirmar} disabled={pending || (!!itens && !item)}>
+          <Button onClick={confirmar} disabled={pending || (!!itens && !escolheu)}>
             {pending && <Loader2Icon className="animate-spin" />}
             Registrar
           </Button>

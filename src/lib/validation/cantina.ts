@@ -47,14 +47,23 @@ export type FormaCantina = (typeof FORMAS_CANTINA)[number]["value"];
  * reserva (o banco copia item e quantidade da reserva). Valor vazio = preço do
  * item × quantidade.
  */
-export const vendaCantinaSchema = z.object({
-  item_id: z.uuid({ error: "Escolha o item." }),
+/** Campos de uma venda; o pagamento de reserva usa só forma e valor */
+export const vendaCantinaCampos = z.object({
+  // null = venda avulsa (bebida, promoção…), descrita em `descricao`
+  item_id: z.uuid({ error: "Escolha o item." }).nullable(),
+  descricao: textoOpcional(100),
   quantidade: z.number().int().min(1, "Venda pelo menos 1.").max(200, "No máximo 200 por venda."),
   forma: z.enum(["pix", "dinheiro", "cartao"], { error: "Escolha como foi pago." }),
   valor: z
     .string()
     .transform(lerMoeda)
     .refine((v) => v === null || v > 0, "Valor inválido."),
+});
+
+export const vendaCantinaSchema = vendaCantinaCampos.superRefine((v, ctx) => {
+  if (v.item_id) return;
+  if (!v.descricao) ctx.addIssue({ code: "custom", message: "Escolha o item ou descreva a venda.", path: ["descricao"] });
+  if (v.valor === null) ctx.addIssue({ code: "custom", message: "Informe o valor recebido.", path: ["valor"] });
 });
 
 export type VendaCantinaInput = z.input<typeof vendaCantinaSchema>;
