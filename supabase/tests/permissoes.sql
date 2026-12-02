@@ -592,7 +592,7 @@ set local role authenticated;
 select koinonia_teste_ok(koinonia_na_porta_hoje(), 'escalado hoje na Porta Principal tem acesso');
 with i as (insert into koinonia_visitantes (nome, celular) values ('Visitante da Porta', '47988887777') returning 1)
 select koinonia_teste_ok(count(*) = 1, 'porta cadastra visitante no dia') from i;
-select koinonia_teste_bloqueia($$insert into koinonia_visitantes (nome, celular, data_visita) values ('Ontem', '47988887777', current_date - 1)$$,
+select koinonia_teste_bloqueia($$insert into koinonia_visitantes (nome, celular, data_visita) values ('Ontem', '47988887777', koinonia_hoje_sp() - 1)$$,
   'porta não cadastra visita de outro dia');
 select koinonia_teste_ok((select count(*) from koinonia_visitantes where nome in ('Visitante Teste', 'Visitante da Porta')) = 2,
   'porta vê os visitantes de hoje (inclusive os cadastrados por outros)');
@@ -627,16 +627,16 @@ select koinonia_teste_como('membro');
 set local role authenticated;
 select koinonia_teste_ok((select count(*) = 1 and bool_and(nome = 'Visitante Teste') from koinonia_visitantes),
   'responsável vê só os visitantes que acompanha');
-select koinonia_visitante_registrar_contato(id, current_date, 'whatsapp', 'Mandei mensagem, respondeu feliz', 'em_contato')
+select koinonia_visitante_registrar_contato(id, koinonia_hoje_sp(), 'whatsapp', 'Mandei mensagem, respondeu feliz', 'em_contato')
   from koinonia_visitantes where nome = 'Visitante Teste';
 select koinonia_teste_ok((select situacao = 'em_contato' from koinonia_visitantes where nome = 'Visitante Teste')
                          and (select count(*) from koinonia_visitante_contatos) = 1,
   'responsável registra o contato e muda a situação');
 with u as (update koinonia_visitantes set situacao = 'frequentando' returning 1)
 select koinonia_teste_ok(count(*) = 0, 'responsável não edita o cadastro direto') from u;
-select koinonia_teste_bloqueia($$select koinonia_visitante_registrar_contato(id, current_date + 1, 'ligacao', 'Amanhã', 'em_contato')
+select koinonia_teste_bloqueia($$select koinonia_visitante_registrar_contato(id, koinonia_hoje_sp() + 1, 'ligacao', 'Amanhã', 'em_contato')
   from koinonia_visitantes where nome = 'Visitante Teste'$$, 'contato não fica no futuro');
-select koinonia_teste_bloqueia($$select koinonia_visitante_registrar_contato(id, current_date, 'ligacao', 'Virou membro', 'membro')
+select koinonia_teste_bloqueia($$select koinonia_visitante_registrar_contato(id, koinonia_hoje_sp(), 'ligacao', 'Virou membro', 'membro')
   from koinonia_visitantes where nome = 'Visitante Teste'$$, 'situação membro só pelo cadastro do usuário');
 select koinonia_teste_bloqueia($$insert into koinonia_visitante_contatos (visitante_id, meio, resultado)
   select id, 'outro', 'Direto' from koinonia_visitantes$$, 'contato só pela função de registro');
@@ -644,7 +644,7 @@ reset role;
 select id as visitante_porta from koinonia_visitantes where nome = 'Visitante da Porta' \gset
 select koinonia_teste_como('membro');
 set local role authenticated;
-select koinonia_teste_bloqueia(format($$select koinonia_visitante_registrar_contato(%L, current_date, 'ligacao', 'Intruso', 'em_contato')$$,
+select koinonia_teste_bloqueia(format($$select koinonia_visitante_registrar_contato(%L, koinonia_hoje_sp(), 'ligacao', 'Intruso', 'em_contato')$$,
   :'visitante_porta'), 'não registra contato de visitante que não acompanha');
 reset role;
 
@@ -805,12 +805,33 @@ with i as (insert into koinonia_ministerio_membros (ministerio_id, profile_id)
 select koinonia_teste_ok(count(*) = 1, 'adiciona membro ao seu ministério') from i;
 with u as (update koinonia_ministerio_membros set is_lider = true where profile_id = current_setting('teste.admin')::uuid returning 1)
 select koinonia_teste_ok(count(*) = 0, 'não marca outra pessoa como líder') from u;
-select koinonia_teste_bloqueia(format($$insert into koinonia_ministerio_membros (ministerio_id, profile_id) select id, %L from koinonia_ministerios where nome = 'Teste Ministério B'$$, current_setting('teste.admin')), 'não vincula em ministério que não lidera');
-with d as (delete from koinonia_ministerio_membros where profile_id = auth.uid() returning 1)
-select koinonia_teste_ok(count(*) = 0, 'não remove líder (nem a si mesmo)') from d;
-select koinonia_teste_bloqueia('insert into koinonia_escalas (data, descricao) values (current_date, ''x'')', 'não cria escala');
-with u as (update koinonia_eventos set titulo = 'Hack' returning 1)
-select koinonia_teste_ok(count(*) = 0, 'não edita eventos') from u;
+-- liderança: gerencia como pastor, menos financeiro, usuários, líderes e contribuição
+with i as (insert into koinonia_ministerio_membros (ministerio_id, profile_id)
+           select id, current_setting('teste.admin')::uuid from koinonia_ministerios where nome = 'Teste Ministério B' returning 1)
+select koinonia_teste_ok(count(*) = 1, 'vincula membro comum em qualquer ministério') from i;
+select koinonia_teste_bloqueia(format($$insert into koinonia_ministerio_membros (ministerio_id, profile_id, is_lider) select id, %L, true from koinonia_ministerios where nome = 'Teste Ministério C'$$, current_setting('teste.admin')), 'não vincula ninguém como líder');
+with d as (delete from koinonia_ministerio_membros where is_lider returning 1)
+select koinonia_teste_ok(count(*) = 0, 'não remove líderes (nem a si mesmo)') from d;
+with i as (insert into koinonia_escalas (id, data, descricao) values ('99999999-0000-4000-a000-0000000000d7', current_date + 40, 'Escala do Líder') returning 1)
+select koinonia_teste_ok(count(*) = 1, 'cria escala') from i;
+with i as (insert into koinonia_escala_atribuicoes (escala_id, funcao_id, profile_id)
+           select '99999999-0000-4000-a000-0000000000d7', id, current_setting('teste.admin')::uuid from koinonia_escala_funcoes where funcao = 'Câmera' returning 1)
+select koinonia_teste_ok(count(*) = 1, 'coloca membros na escala') from i;
+with i as (insert into koinonia_eventos (titulo, cep, logradouro, numero, bairro, cidade, uf, inicio, fim, responsavel_id)
+           values ('Evento do Líder', '01310100', 'Av', '1', 'B', 'C', 'SP', now() + interval '3 days', now() + interval '3 days 2 hours', auth.uid()) returning 1)
+select koinonia_teste_ok(count(*) = 1, 'cria evento') from i;
+with i as (insert into koinonia_avisos (titulo) values ('Aviso Teste do Líder') returning 1)
+select koinonia_teste_ok(count(*) = 1, 'publica aviso') from i;
+select koinonia_teste_ok(koinonia_pode_visitantes(), 'vê e cadastra visitantes');
+select koinonia_gc_definir(current_setting('teste.admin')::uuid, (select id from koinonia_gcs limit 1));
+select koinonia_teste_ok((select gc_id is not null from koinonia_perfis_basicos where id = current_setting('teste.admin')::uuid), 'coloca pessoa num GC');
+with u as (update koinonia_profiles set celular = '11922222222' where id = current_setting('teste.admin')::uuid returning 1)
+select koinonia_teste_ok(count(*) = 0, 'não edita dados de outras pessoas (usuários)') from u;
+with u as (update koinonia_profiles set ativo = false where id = current_setting('teste.admin')::uuid returning 1)
+select koinonia_teste_ok(count(*) = 0, 'não desativa usuários') from u;
+with u as (update koinonia_configuracoes_contribuicao set chave_pix = chave_pix returning 1)
+select koinonia_teste_ok(count(*) = 0, 'não altera a chave PIX da igreja') from u;
+select koinonia_teste_ok(not koinonia_pode_financeiro(), 'líder não entra no financeiro');
 reset role;
 
 \echo
@@ -874,7 +895,7 @@ with i as (insert into koinonia_escala_indisponibilidades (data_inicio, data_fim
 select koinonia_teste_ok((select profile_id from i) = auth.uid(), 'marca a própria indisponibilidade');
 select koinonia_teste_bloqueia(format($$insert into koinonia_escala_indisponibilidades (profile_id, data_inicio, data_fim) values (%L, current_date + 5, current_date + 5)$$,
   current_setting('teste.admin')), 'não marca indisponibilidade de outra pessoa');
-select koinonia_teste_bloqueia($$insert into koinonia_escala_indisponibilidades (data_inicio, data_fim) values (current_date - 1, current_date)$$, 'não marca indisponibilidade no passado');
+select koinonia_teste_bloqueia($$insert into koinonia_escala_indisponibilidades (data_inicio, data_fim) values (koinonia_hoje_sp() - 1, koinonia_hoje_sp())$$, 'não marca indisponibilidade no passado');
 select koinonia_teste_ok((select count(*) from koinonia_escala_indisponibilidades where profile_id <> auth.uid()) = 0, 'vê só as próprias indisponibilidades');
 
 select koinonia_teste_ok(

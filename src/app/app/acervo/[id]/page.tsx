@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth";
 import { formatarDataLonga } from "@/lib/format";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { excluirAlbum } from "../actions";
 import { AtualizarFotos } from "./atualizar-fotos";
@@ -19,7 +19,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 export default async function AlbumPage({ params }: PageProps<"/app/acervo/[id]">) {
   const profile = await requireProfile();
-  const gerencia = isAdminOrPastor(profile.role);
+  const gerencia = isLideranca(profile.role);
   const { id } = await params;
   if (!UUID.test(id)) notFound();
 

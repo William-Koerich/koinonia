@@ -5,11 +5,12 @@ import { requireRole } from "@/lib/auth";
 import { hojeISO } from "@/lib/format";
 import { ALBUM_VAZIO } from "@/lib/validation/acervo";
 import { AlbumForm } from "../album-form";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Novo álbum" };
 
 export default async function NovoAlbumPage() {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
 
   return (
     <div className="mx-auto max-w-2xl">

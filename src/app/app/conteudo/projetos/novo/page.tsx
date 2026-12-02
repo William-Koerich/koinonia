@@ -3,11 +3,12 @@ import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { ProjetoForm } from "../projeto-form";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Novo projeto" };
 
 export default async function NovoProjetoPage() {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
 
   return (
     <div className="mx-auto max-w-3xl">

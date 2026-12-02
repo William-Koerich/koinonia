@@ -11,7 +11,7 @@ import { requireProfile } from "@/lib/auth";
 import { getPessoas } from "@/lib/data/app";
 import { getEventosOpcoes, getFuncoes, getTrocasAbertas, primeiroNome } from "@/lib/data/escala";
 import { formatarDataLonga, hojeISO, paraInputDataHora } from "@/lib/format";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { excluirEscala, lembrarPendentes } from "../actions";
 import { Ensaio } from "../_componentes/ensaio";
@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: "Escala" };
 export default async function EscalaPage({ params }: PageProps<"/app/escala/[id]">) {
   const profile = await requireProfile();
   const { id } = await params;
-  const gerencia = isAdminOrPastor(profile.role);
+  const gerencia = isLideranca(profile.role);
 
   const supabase = await createClient();
   const { data: escala } = await supabase

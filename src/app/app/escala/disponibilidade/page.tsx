@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireProfile } from "@/lib/auth";
 import { formatarData, hojeISO } from "@/lib/format";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { IndisponibilidadeForm } from "./indisponibilidade-form";
 import { removerIndisponibilidade } from "./actions";
@@ -19,7 +19,7 @@ function periodo(inicio: string, fim: string) {
 
 export default async function DisponibilidadePage() {
   const profile = await requireProfile();
-  const gerencia = isAdminOrPastor(profile.role);
+  const gerencia = isLideranca(profile.role);
   const hoje = hojeISO();
 
   const supabase = await createClient();

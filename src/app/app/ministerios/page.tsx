@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireProfile } from "@/lib/auth";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { excluirMinisterio } from "./actions";
 import { PedidoParticipacao } from "./[id]/pedido-participacao";
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Ministérios" };
 
 export default async function MinisteriosPage() {
   const profile = await requireProfile();
-  const gerencia = isAdminOrPastor(profile.role);
+  const gerencia = isLideranca(profile.role);
 
   const supabase = await createClient();
   const [{ data: ministerios, error }, { data: meusVinculos }, { data: pedidos }] = await Promise.all([

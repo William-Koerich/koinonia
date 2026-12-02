@@ -196,6 +196,8 @@ Para criar uma nova migration: `npx supabase migration new <nome>`. Depois de ap
 | `…2700_eventos_imagem` | imagem opcional do evento (cartaz/arte), no bucket `koinonia-site`, pasta `eventos/`; liberada para o site público |
 | `…2800_acesso_financeiro` | acesso ao financeiro por pessoa (`acesso_financeiro`): o papel PASTOR deixa de abrir o financeiro; só ADMIN libera |
 | `…2900_acervo` | álbuns do Acervo ligados a pastas do Google Drive (só o ID da pasta); públicos aparecem no site, os demais só para membros |
+| `…3000_lideranca` | `koinonia_is_lideranca()`: líderes de ministério gerenciam como pastores, menos financeiro, usuários, marcar líderes e contribuição |
+| `…3010_lideranca_gc` | `koinonia_gc_definir()`: a liderança muda o GC de alguém sem editar o resto do perfil |
 | `…2000_escala_confirmacao_trocas` | escala: confirmação/recusa de cada escalado, indisponibilidades, pedidos de troca (substituto aceita, liderança aprova), ensaio e repertório; lembrete diário pula quem recusou |
 
 ### Seed
@@ -254,36 +256,39 @@ As permissões são garantidas por **RLS e triggers no banco**. A interface só 
 | Liberar o acesso ao financeiro para alguém | ✅ | ❌ | ❌ | ❌ |
 | Criar usuários | ✅ | ✅ (só Membro) | ❌ | ❌ |
 | Ver/editar usuários, ativar/desativar | ✅ | ✅ (não desativa ADMIN) | ver membros dos seus ministérios | só o próprio perfil |
-| CRUD eventos | ✅ | ✅ | ver | ver |
+| CRUD eventos | ✅ | ✅ | ✅ | ver |
 | Inscrever-se em eventos | ✅ | ✅ | ✅ | ✅ (respeita o público do evento) |
-| Confirmar/recusar inscrições | ✅ | ✅ | se for o responsável pelo evento (em evento pago, só recusa) | se for o responsável pelo evento (em evento pago, só recusa) |
+| Confirmar/recusar inscrições | ✅ | ✅ | ✅ (em evento pago, só recusa) | se for o responsável pelo evento (em evento pago, só recusa) |
 | Confirmar pagamento de inscrição (lança no financeiro) | ✅ | com acesso ao financeiro | com acesso ao financeiro | com acesso ao financeiro |
 | Financeiro inteiro (entradas, contas, caixa, orçamento, relatório, histórico) | ✅ | com acesso ao financeiro | com acesso ao financeiro | com acesso ao financeiro (o papel **Tesoureiro** sempre tem) |
-| Check-in e lista de presença do evento | ✅ | ✅ | se for o responsável pelo evento | se for o responsável pelo evento |
-| CRUD ministérios | ✅ | ✅ | ver | ver |
-| Vincular membros a ministério / aprovar pedidos | ✅ | ✅ | só nos que lidera, só membros comuns | ❌ (pode **pedir para participar**) |
+| Check-in e lista de presença do evento | ✅ | ✅ | ✅ | se for o responsável pelo evento |
+| CRUD ministérios | ✅ | ✅ | ✅ | ver |
+| Vincular membros a ministério / aprovar pedidos | ✅ | ✅ | em qualquer ministério, só membros comuns | ❌ (pode **pedir para participar**) |
 | Marcar líder de ministério | ✅ | ✅ | ❌ | ❌ |
-| CRUD GCs / colocar pessoas em GCs | ✅ | ✅ | ver e escolher o seu | ver e escolher o seu |
-| Escala e Cantina | ✅ | ✅ | ver | ver (destaca onde está escalado) |
+| CRUD GCs / colocar pessoas em GCs | ✅ | ✅ | ✅ (pela função `koinonia_gc_definir`) | ver e escolher o seu |
+| Montar escalas (colocar membros) e escalas da cantina | ✅ | ✅ | ✅ | ver (destaca onde está escalado) |
 | Confirmar/recusar a própria escala, marcar indisponibilidade, pedir troca | ✅ | ✅ | ✅ | ✅ |
-| Aprovar trocas, ver respostas e indisponibilidades de todos | ✅ | ✅ | ❌ | ❌ |
-| Cardápio da cantina | ✅ | ✅ | se a equipe dele estiver escalada na data | se o GC/ministério dele estiver escalado |
+| Aprovar trocas, ver respostas e indisponibilidades de todos | ✅ | ✅ | ✅ | ❌ |
+| Cardápio da cantina | ✅ | ✅ | ✅ | se o GC/ministério dele estiver escalado |
 | Reservar na cantina | ✅ | ✅ | ✅ | ✅ |
-| Registrar vendas e pagamentos da cantina | ✅ | ✅ | se a equipe dele estiver escalada (até 7 dias depois da data) | se o GC/ministério dele estiver escalado (até 7 dias depois); o **Tesoureiro** a qualquer momento |
-| Ver avisos | ✅ (inclusive encerrados) | ✅ (inclusive encerrados) | vigentes | vigentes |
-| Publicar avisos | ✅ | ✅ | ❌ | ❌ |
-| Enviar notificações e definir as regras | ✅ | ✅ | ❌ | ❌ |
-| Visitantes (histórico completo) | ✅ | ✅ | ❌ | ❌ |
-| Visitantes do dia (cadastrar/ver) | ✅ | ✅ | se escalado hoje na Porta Principal | se escalado hoje na Porta Principal |
-| Definir responsável e situação do visitante, tornar membro | ✅ | ✅ | ❌ | ❌ |
-| Ver visitante e registrar contatos | ✅ | ✅ | se for o responsável pelo acompanhamento | se for o responsável pelo acompanhamento |
+| Registrar vendas e pagamentos da cantina | ✅ | ✅ | ✅ (até 7 dias depois da data) | se o GC/ministério dele estiver escalado (até 7 dias depois); o **Tesoureiro** a qualquer momento |
+| Ver avisos | ✅ (inclusive encerrados) | ✅ (inclusive encerrados) | ✅ (inclusive encerrados) | vigentes |
+| Publicar avisos | ✅ | ✅ | ✅ | ❌ |
+| Enviar notificações e definir as regras | ✅ | ✅ | ✅ | ❌ |
+| Visitantes (histórico completo) | ✅ | ✅ | ✅ | ❌ |
+| Visitantes do dia (cadastrar/ver) | ✅ | ✅ | ✅ | se escalado hoje na Porta Principal |
+| Definir responsável e situação do visitante | ✅ | ✅ | ✅ | ❌ |
+| Tornar membro (criar o acesso do visitante) | ✅ | ✅ | ❌ | ❌ |
+| Ver visitante e registrar contatos | ✅ | ✅ | ✅ | se for o responsável pelo acompanhamento |
 | Receber notificações (ativar no aparelho) | ✅ | ✅ | ✅ | ✅ |
-| Conteúdo do site | ✅ | ✅ | ❌ | ❌ |
+| Conteúdo do site (pastores, projetos) | ✅ | ✅ | ✅ | ❌ |
+| Dados de contribuição do site (PIX, conta) | ✅ | ✅ | ❌ | ❌ |
 | Ver o Acervo (fotos) | ✅ | ✅ | ✅ | ✅ (os álbuns marcados como públicos também aparecem no site) |
-| Criar e editar álbuns do Acervo | ✅ | ✅ | ❌ | ❌ |
+| Criar e editar álbuns do Acervo | ✅ | ✅ | ✅ | ❌ |
 
 Regras automáticas:
 
+- **Liderança**: LIDER_MINISTERIO gerencia como o PASTOR (`koinonia_is_lideranca()` no banco, `ROLES_LIDERANCA` em `src/lib/permissions.ts`), menos financeiro, usuários (dados, papéis, ativar/desativar, tornar membro), marcar líderes e os dados de contribuição. Os avisos automáticos da liderança (recusas de escala, resumo de visitantes) continuam indo só para ADMIN/PASTOR.
 - **LIDER_MINISTERIO é derivado**: marcar alguém como líder de um ministério promove a pessoa de MEMBRO para LIDER_MINISTERIO; deixar de liderar todos volta para MEMBRO. ADMIN e PASTOR nunca são rebaixados.
 - Ninguém altera o próprio papel nem desativa a si mesmo.
 - **Acesso ao financeiro**: administradores e o papel **Tesoureiro** sempre têm. Os demais (por exemplo, o pastor que é tesoureiro) só com a chave *Acesso ao financeiro* ligada pelo administrador em **Usuários** (coluna `koinonia_profiles.acesso_financeiro`; ninguém muda o próprio). O papel Pastor sozinho não abre o financeiro. As notificações do financeiro vão para quem tem acesso.

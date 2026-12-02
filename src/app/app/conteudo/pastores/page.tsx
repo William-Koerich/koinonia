@@ -12,11 +12,12 @@ import { requireRole } from "@/lib/auth";
 import { urlDoStorage } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { excluirPastor } from "../actions";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Pastores (site)" };
 
 export default async function PastoresConteudoPage() {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
   const supabase = await createClient();
   const { data: pastores, error } = await supabase
     .from("koinonia_pastores")

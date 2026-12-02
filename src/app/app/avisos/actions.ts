@@ -11,6 +11,7 @@ import { STORAGE_BUCKET } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { avisoSchema, type AvisoInput } from "@/lib/validation/aviso";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -26,7 +27,7 @@ function revalidar() {
 }
 
 export async function salvarAviso(id: string | null, input: AvisoInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = avisoSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -62,7 +63,7 @@ export async function salvarAviso(id: string | null, input: AvisoInput): Promise
 }
 
 export async function excluirAviso(id: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("koinonia_avisos").delete().eq("id", id).select("imagem_path").maybeSingle();

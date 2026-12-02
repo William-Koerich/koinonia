@@ -9,9 +9,10 @@ import { flash } from "@/lib/flash";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { gcSchema, type GcInput } from "@/lib/validation/gc";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export async function salvarGc(id: string | null, input: GcInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = gcSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -33,7 +34,7 @@ export async function salvarGc(id: string | null, input: GcInput): Promise<Actio
 }
 
 export async function excluirGc(id: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { error } = await supabase.from("koinonia_gcs").delete().eq("id", id);
@@ -51,12 +52,13 @@ export async function excluirGc(id: string): Promise<ActionResult> {
   return { ok: true, message: "GC excluído. Os membros dele ficaram sem GC." };
 }
 
-/** ADMIN/PASTOR colocam uma pessoa no GC (se estava em outro, ela muda de GC) */
+/** A liderança coloca uma pessoa no GC (se estava em outro, ela muda de GC) */
 export async function adicionarAoGc(gcId: string, profileId: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
+  // pela função do banco: a liderança muda o GC sem poder editar o resto do perfil
   const supabase = await createClient();
-  const { error } = await supabase.from("koinonia_profiles").update({ gc_id: gcId }).eq("id", profileId);
+  const { error } = await supabase.rpc("koinonia_gc_definir", { p_profile_id: profileId, p_gc_id: gcId });
   if (error) return { ok: false, error: mensagemErroBanco(error) };
 
   revalidatePath(`/app/gcs/${gcId}`);
@@ -65,14 +67,14 @@ export async function adicionarAoGc(gcId: string, profileId: string): Promise<Ac
 }
 
 export async function removerDoGc(gcId: string, profileId: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("koinonia_profiles")
-    .update({ gc_id: null })
-    .eq("id", profileId)
-    .eq("gc_id", gcId);
+  const { error } = await supabase.rpc("koinonia_gc_definir", {
+    p_profile_id: profileId,
+    p_gc_id: null as unknown as string,
+    p_gc_atual: gcId,
+  });
   if (error) return { ok: false, error: mensagemErroBanco(error) };
 
   revalidatePath(`/app/gcs/${gcId}`);

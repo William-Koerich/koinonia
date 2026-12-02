@@ -6,6 +6,7 @@ import { autorizar, SEM_PERMISSAO } from "@/lib/actions";
 import { TAGS } from "@/lib/cache-tags";
 import { erroValidacao, mensagemErroBanco } from "@/lib/errors";
 import { flash } from "@/lib/flash";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 import { STORAGE_BUCKET } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
@@ -32,7 +33,7 @@ async function removerImagens(supabase: Supabase, paths: string[]) {
 // ---------------------------------------------------------------- pastores
 
 export async function salvarPastor(id: string | null, input: PastorInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = pastorSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -58,7 +59,7 @@ export async function salvarPastor(id: string | null, input: PastorInput): Promi
 }
 
 export async function excluirPastor(id: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("koinonia_pastores").delete().eq("id", id).select("foto_path").maybeSingle();
@@ -73,7 +74,7 @@ export async function excluirPastor(id: string): Promise<ActionResult> {
 // ---------------------------------------------------------------- projetos
 
 export async function salvarProjeto(id: string | null, input: ProjetoInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = projetoSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -126,7 +127,7 @@ async function imagensDoProjeto(supabase: Supabase, id: string): Promise<string[
 }
 
 export async function excluirProjeto(id: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const imagens = await imagensDoProjeto(supabase, id);

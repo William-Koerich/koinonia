@@ -8,7 +8,7 @@ import { EventoCard } from "@/components/site/evento-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { excluirEvento } from "./actions";
 
@@ -19,7 +19,7 @@ const CAMPOS =
 
 export default async function EventosPage() {
   const profile = await requireProfile();
-  const gerencia = isAdminOrPastor(profile.role);
+  const gerencia = isLideranca(profile.role);
   const agora = new Date().toISOString();
 
   const supabase = await createClient();

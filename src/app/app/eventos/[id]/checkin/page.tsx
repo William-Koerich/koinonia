@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireProfile } from "@/lib/auth";
 import { formatarDataHora } from "@/lib/format";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { LeitorQr } from "./leitor-qr";
 import { ListaPresenca, type Presenca } from "./lista-presenca";
@@ -25,8 +25,8 @@ export default async function CheckinPage({ params, searchParams }: PageProps<"/
     .eq("id", id)
     .maybeSingle();
   if (!evento) notFound();
-  // check-in é com o responsável pelo evento, pastores e administradores
-  if (!isAdminOrPastor(profile.role) && evento.responsavel_id !== profile.id) redirect(`/app/eventos/${id}`);
+  // check-in é com o responsável pelo evento e a liderança
+  if (!isLideranca(profile.role) && evento.responsavel_id !== profile.id) redirect(`/app/eventos/${id}`);
 
   const { data: inscricoes, error } = await supabase
     .from("koinonia_evento_inscricoes")

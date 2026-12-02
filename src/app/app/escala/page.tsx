@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireProfile } from "@/lib/auth";
 import { getEventosOpcoes, getFuncoes, getTrocasAbertas, primeiroNome } from "@/lib/data/escala";
 import { formatarDataHora, formatarDataLonga, hojeISO } from "@/lib/format";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { MinhaResposta } from "./_componentes/minha-resposta";
@@ -23,7 +23,7 @@ const CAMPOS =
 
 export default async function EscalasPage() {
   const profile = await requireProfile();
-  const gerencia = isAdminOrPastor(profile.role);
+  const gerencia = isLideranca(profile.role);
   const hoje = hojeISO();
 
   const supabase = await createClient();

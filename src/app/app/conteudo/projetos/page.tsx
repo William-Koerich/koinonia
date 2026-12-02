@@ -11,11 +11,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { excluirProjeto } from "../actions";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Projetos (site)" };
 
 export default async function ProjetosConteudoPage() {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
   const supabase = await createClient();
   const { data: projetos, error } = await supabase
     .from("koinonia_projetos")

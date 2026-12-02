@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { autorizar, SEM_PERMISSAO } from "@/lib/actions";
 import { erroValidacao, mensagemErroBanco } from "@/lib/errors";
 import { dispararPendentes } from "@/lib/notificacoes";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import {
@@ -15,7 +16,7 @@ import {
 } from "@/lib/validation/notificacao";
 
 export async function criarNotificacao(input: NotificacaoInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = notificacaoSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -35,7 +36,7 @@ export async function criarNotificacao(input: NotificacaoInput): Promise<ActionR
 }
 
 export async function cancelarNotificacao(id: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -52,7 +53,7 @@ export async function cancelarNotificacao(id: string): Promise<ActionResult> {
 }
 
 export async function salvarConfigNotificacoes(input: ConfigNotificacaoInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = configNotificacaoSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);

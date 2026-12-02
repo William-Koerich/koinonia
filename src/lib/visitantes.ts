@@ -5,7 +5,7 @@ import type { Profile } from "@/lib/types";
 
 /**
  * Acesso ao cadastro de visitantes (espelha a RLS):
- * - "total": ADMIN/PASTOR, veem e editam todo o histórico;
+ * - "total": liderança (ADMIN, PASTOR e líderes de ministério), veem e editam todo o histórico;
  * - "porta": escalado hoje na Porta Principal, cadastra e vê só os de hoje;
  * - "acompanha": responsável pelo acompanhamento de algum visitante, vê os
  *   seus e registra os contatos;

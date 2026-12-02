@@ -27,5 +27,16 @@ export function podeFinanceiro(profile: Pick<Profile, "role" | "ativo" | "acesso
   return profile.ativo && (ROLES_FINANCEIRO.includes(profile.role) || profile.acesso_financeiro);
 }
 
+/**
+ * Liderança: gerencia escalas, eventos, avisos, cantina, GCs, ministérios,
+ * visitantes, notificações, acervo e conteúdo do site (espelha
+ * koinonia_is_lideranca() no banco). Financeiro e usuários ficam de fora.
+ */
+export const ROLES_LIDERANCA: Role[] = ["ADMIN", "PASTOR", "LIDER_MINISTERIO"];
+
+export function isLideranca(role: Role): boolean {
+  return ROLES_LIDERANCA.includes(role);
+}
+
 /** Quem vê e cadastra visitantes (espelha koinonia_pode_visitantes() no banco) */
-export const ROLES_VISITANTES: Role[] = ["ADMIN", "PASTOR"];
+export const ROLES_VISITANTES: Role[] = ROLES_LIDERANCA;

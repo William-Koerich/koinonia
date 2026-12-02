@@ -12,9 +12,10 @@ import { dispararPendentes } from "@/lib/notificacoes";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { escalaSchema, motivoEscalaSchema, type EscalaInput } from "@/lib/validation/escala";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export async function salvarEscala(id: string | null, input: EscalaInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = escalaSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -35,7 +36,7 @@ export async function salvarEscala(id: string | null, input: EscalaInput): Promi
 }
 
 export async function excluirEscala(id: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { error } = await supabase.from("koinonia_escalas").delete().eq("id", id);
@@ -52,7 +53,7 @@ export async function excluirEscala(id: string): Promise<ActionResult> {
  * outra escala no mesmo dia (permitido, ex.: culto da manhã e da noite).
  */
 export async function atribuir(escalaId: string, funcaoId: string, profileId: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -99,7 +100,7 @@ export async function atribuir(escalaId: string, funcaoId: string, profileId: st
 }
 
 export async function removerAtribuicao(escalaId: string, atribuicaoId: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { error } = await supabase.from("koinonia_escala_atribuicoes").delete().eq("id", atribuicaoId);
@@ -168,7 +169,7 @@ export async function responderTroca(trocaId: string, aceitar: boolean): Promise
 
 /** ADMIN/PASTOR aprovam ou recusam a troca */
 export async function decidirTroca(trocaId: string, aprovar: boolean): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
   const supabase = await createClient();
   const { error } = await supabase.rpc("koinonia_escala_troca_decidir", { p_troca_id: trocaId, p_aprovar: aprovar });
   if (error) {
@@ -191,7 +192,7 @@ export async function cancelarTroca(trocaId: string): Promise<ActionResult> {
 
 /** Lembrete (push) para quem ainda não confirmou; no máximo um por pessoa por dia */
 export async function lembrarPendentes(escalaId: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { data: escala } = await supabase.from("koinonia_escalas").select("data, descricao").eq("id", escalaId).single();

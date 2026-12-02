@@ -5,11 +5,12 @@ import { requireRole } from "@/lib/auth";
 import { getPessoas } from "@/lib/data/app";
 import { GC_VAZIO } from "@/lib/validation/gc";
 import { GcForm } from "../gc-form";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Novo GC" };
 
 export default async function NovoGcPage() {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
   const pessoas = await getPessoas();
 
   return (

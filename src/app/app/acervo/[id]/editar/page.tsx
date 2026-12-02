@@ -6,13 +6,14 @@ import { requireRole } from "@/lib/auth";
 import { linkPastaDrive } from "@/lib/drive";
 import { createClient } from "@/lib/supabase/server";
 import { AlbumForm } from "../../album-form";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Editar álbum" };
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export default async function EditarAlbumPage({ params }: PageProps<"/app/acervo/[id]/editar">) {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
   const { id } = await params;
   if (!UUID.test(id)) notFound();
 

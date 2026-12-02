@@ -147,7 +147,7 @@ export async function adicionarInscrito(eventoId: string, input: NovoInscritoInp
   });
   if (error) {
     if (error.code === "23505") return { ok: false, error: "Esta pessoa já está inscrita no evento." };
-    if (error.code === "42501") return { ok: false, error: "Só o responsável pelo evento, pastores e administradores adicionam pessoas." };
+    if (error.code === "42501") return { ok: false, error: "Só o responsável pelo evento e a liderança (pastores, líderes de ministério e administradores) adicionam pessoas." };
     return { ok: false, error: mensagemErroBanco(error) };
   }
 

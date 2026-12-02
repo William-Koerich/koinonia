@@ -14,13 +14,14 @@ import { createClient } from "@/lib/supabase/server";
 import { DESTINOS, ORIGENS, PUBLICOS_NOTIFICACAO } from "@/lib/validation/notificacao";
 import { cancelarNotificacao } from "./actions";
 import { NotificacaoDialog } from "./notificacao-dialog";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Notificações" };
 
 const rotuloDias = (d: number) => (d === 0 ? "no dia" : d === 1 ? "1 dia antes" : `${d} dias antes`);
 
 export default async function NotificacoesPage() {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
 
   const supabase = await createClient();
   const [ministerios, gcs, { data: inscricoes }, { data: config }, { data: agendadas, error }, { data: historico, error: erroHist }] =

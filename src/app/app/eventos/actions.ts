@@ -13,9 +13,10 @@ import { dispararPendentes, notificarCriacao } from "@/lib/notificacoes";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { eventoSchema, type EventoInput } from "@/lib/validation/evento";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export async function salvarEvento(id: string | null, input: EventoInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = eventoSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -56,7 +57,7 @@ export async function salvarEvento(id: string | null, input: EventoInput): Promi
 }
 
 export async function excluirEvento(id: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("koinonia_eventos").delete().eq("id", id).select("imagem_path").maybeSingle();

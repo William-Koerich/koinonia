@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireProfile } from "@/lib/auth";
 import { getGcsOpcoes, getMinisteriosOpcoes } from "@/lib/data/app";
 import { hojeISO, LOCALE, TIME_ZONE } from "@/lib/format";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { excluirCantina } from "./actions";
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Cantina" };
 
 export default async function CantinaPage({ searchParams }: PageProps<"/app/cantina">) {
   const profile = await requireProfile();
-  const gerencia = isAdminOrPastor(profile.role);
+  const gerencia = isLideranca(profile.role);
   const [gcs, ministerios] = gerencia ? await Promise.all([getGcsOpcoes(), getMinisteriosOpcoes()]) : [[], []];
 
   return (

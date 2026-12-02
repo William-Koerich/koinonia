@@ -6,9 +6,10 @@ import { erroValidacao, mensagemErroBanco } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { cantinaSchema, type CantinaInput } from "@/lib/validation/escala";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export async function salvarCantina(id: string | null, input: CantinaInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = cantinaSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -33,7 +34,7 @@ export async function salvarCantina(id: string | null, input: CantinaInput): Pro
 }
 
 export async function excluirCantina(id: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { error } = await supabase.from("koinonia_cantina_escalas").delete().eq("id", id);

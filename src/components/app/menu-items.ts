@@ -15,7 +15,7 @@ import {
   WaypointsIcon,
   WalletIcon,
 } from "lucide-react";
-import { ROLES_FINANCEIRO, ROLES_VISITANTES } from "@/lib/permissions";
+import { ROLES_FINANCEIRO, ROLES_LIDERANCA, ROLES_VISITANTES } from "@/lib/permissions";
 import type { Role } from "@/lib/types";
 
 export type MenuItem = {
@@ -63,7 +63,7 @@ export const menuItems: MenuItem[] = [
       { href: "/app/financeiro/historico", label: "Histórico" },
     ],
   },
-  { href: "/app/notificacoes", label: "Notificações", icon: BellIcon, roles: ["ADMIN", "PASTOR"] },
+  { href: "/app/notificacoes", label: "Notificações", icon: BellIcon, roles: ROLES_LIDERANCA },
   { href: "/app/usuarios", label: "Usuários", icon: UsersIcon, roles: ["ADMIN", "PASTOR"] },
-  { href: "/app/conteudo", label: "Conteúdo do site", icon: GlobeIcon, roles: ["ADMIN", "PASTOR"] },
+  { href: "/app/conteudo", label: "Conteúdo do site", icon: GlobeIcon, roles: ROLES_LIDERANCA },
 ];

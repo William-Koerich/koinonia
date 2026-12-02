@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireProfile } from "@/lib/auth";
 import { descreverEncontro } from "@/lib/constants";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { excluirGc } from "./actions";
 import { ParticiparButton } from "./participar-button";
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "GCs" };
 
 export default async function GcsPage() {
   const profile = await requireProfile();
-  const gerencia = isAdminOrPastor(profile.role);
+  const gerencia = isLideranca(profile.role);
 
   const supabase = await createClient();
   const [{ data: gcs, error }, { data: membros }] = await Promise.all([

@@ -5,11 +5,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AvisoForm } from "../aviso-form";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Editar aviso" };
 
 export default async function EditarAvisoPage({ params }: PageProps<"/app/avisos/[id]">) {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
   const { id } = await params;
 
   const supabase = await createClient();

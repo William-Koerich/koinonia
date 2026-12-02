@@ -7,11 +7,12 @@ import { getPessoas } from "@/lib/data/app";
 import { formatarMoedaInput, paraInputDataHora } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { EventoForm } from "../../evento-form";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Editar evento" };
 
 export default async function EditarEventoPage({ params }: PageProps<"/app/eventos/[id]/editar">) {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
   const { id } = await params;
 
   const supabase = await createClient();

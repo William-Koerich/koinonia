@@ -6,11 +6,12 @@ import { requireRole } from "@/lib/auth";
 import { getPessoas } from "@/lib/data/app";
 import { createClient } from "@/lib/supabase/server";
 import { GcForm } from "../../gc-form";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Editar GC" };
 
 export default async function EditarGcPage({ params }: PageProps<"/app/gcs/[id]/editar">) {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
   const { id } = await params;
 
   const supabase = await createClient();

@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getProfile } from "@/lib/auth";
 import { formatarCelular, formatarDataHora, slugify } from "@/lib/format";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 const STATUS = { confirmada: "Confirmada", pendente: "Pendente", espera: "Fila de espera", recusada: "Recusada" } as const;
@@ -20,7 +20,7 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/app/eventos/[id
   const supabase = await createClient();
   const { data: evento } = await supabase.from("koinonia_eventos").select("titulo, responsavel_id").eq("id", id).maybeSingle();
   if (!evento) return new Response("Evento não encontrado", { status: 404 });
-  if (!isAdminOrPastor(profile.role) && evento.responsavel_id !== profile.id) {
+  if (!isLideranca(profile.role) && evento.responsavel_id !== profile.id) {
     return new Response("Sem permissão", { status: 403 });
   }
 

@@ -10,6 +10,7 @@ import { requireProfile } from "@/lib/auth";
 import { getPessoas } from "@/lib/data/app";
 import { formatarCelular, formatarData, hojeISO } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { isAdminOrPastor } from "@/lib/permissions";
 import { MEIOS_CONTATO } from "@/lib/validation/visitante";
 import { acessoVisitantes } from "@/lib/visitantes";
 import { excluirContato } from "../actions";
@@ -28,6 +29,8 @@ export default async function VisitantePage({ params }: PageProps<"/app/visitant
   const acesso = await acessoVisitantes(profile);
   if (!acesso) redirect("/app");
   const total = acesso === "total";
+  // criar o acesso (tornar membro) é gerenciamento de usuários: só ADMIN/PASTOR
+  const gereUsuarios = isAdminOrPastor(profile.role);
   const { id } = await params;
   if (!UUID.test(id)) notFound();
 
@@ -90,7 +93,7 @@ export default async function VisitantePage({ params }: PageProps<"/app/visitant
               <p className="flex items-center gap-2 text-sm">
                 <UserCheckIcon className="size-4 text-primary" />
                 Já é membro.
-                {total && (
+                {gereUsuarios && (
                   <Link href={`/app/usuarios/${v.profile_id}`} className="font-medium underline">
                     Ver cadastro
                   </Link>
@@ -100,14 +103,16 @@ export default async function VisitantePage({ params }: PageProps<"/app/visitant
               total && (
                 <>
                   <AcompanhamentoForm visitanteId={v.id} pessoas={pessoas} responsavelId={v.responsavel_id} situacao={v.situacao} />
-                  <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-                    <Button asChild variant="outline">
-                      <Link href={`/app/usuarios/novo?visitante=${v.id}`}>
-                        <UserPlusIcon /> Tornar membro
-                      </Link>
-                    </Button>
-                    <p className="text-xs text-muted-foreground">Cria o acesso dele já com o nome e o celular daqui.</p>
-                  </div>
+                  {gereUsuarios && (
+                    <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+                      <Button asChild variant="outline">
+                        <Link href={`/app/usuarios/novo?visitante=${v.id}`}>
+                          <UserPlusIcon /> Tornar membro
+                        </Link>
+                      </Button>
+                      <p className="text-xs text-muted-foreground">Cria o acesso dele já com o nome e o celular daqui.</p>
+                    </div>
+                  )}
                 </>
               )
             )}

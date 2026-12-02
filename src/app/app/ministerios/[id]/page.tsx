@@ -16,7 +16,7 @@ import {
 import { requireProfile } from "@/lib/auth";
 import { getPessoas } from "@/lib/data/app";
 import { formatarCelular, formatarData } from "@/lib/format";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isAdminOrPastor, isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { AdicionarMembro } from "./adicionar-membro";
 import { MembroAcoes } from "./membro-acoes";
@@ -51,10 +51,11 @@ export default async function MinisterioPage({ params }: PageProps<"/app/ministe
   if (!ministerio) notFound();
   if (error) throw new Error(error.message);
 
+  // marcar líder é só de ADMIN/PASTOR; a liderança cuida dos membros comuns de qualquer ministério
   const gerencia = isAdminOrPastor(profile.role);
   const meuVinculo = membros.find((m) => m.profile_id === profile.id);
   const lidera = !!meuVinculo?.is_lider;
-  const veMembros = gerencia || lidera;
+  const veMembros = isLideranca(profile.role) || lidera;
   const meuPedido = pedidos?.some((p) => p.profile_id === profile.id) ?? false;
   const pedidosPendentes = veMembros ? (pedidos ?? []) : [];
 

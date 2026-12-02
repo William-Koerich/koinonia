@@ -5,11 +5,12 @@ import { PageHeader } from "@/components/app/page-header";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { RegrasForm } from "./regras-form";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Regras de notificação" };
 
 export default async function RegrasPage() {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
 
   const supabase = await createClient();
   const { data: c, error } = await supabase.from("koinonia_notificacao_config").select("*").single();

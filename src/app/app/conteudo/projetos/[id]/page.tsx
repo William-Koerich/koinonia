@@ -5,11 +5,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ProjetoForm } from "../projeto-form";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Editar projeto" };
 
 export default async function EditarProjetoPage({ params }: PageProps<"/app/conteudo/projetos/[id]">) {
-  await requireRole("ADMIN", "PASTOR");
+  await requireRole(...ROLES_LIDERANCA);
   const { id } = await params;
 
   const supabase = await createClient();

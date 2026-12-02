@@ -22,7 +22,7 @@ import { siteConfig } from "@/config/site";
 import { getPessoas } from "@/lib/data/app";
 import { getContribuicao } from "@/lib/data/site";
 import { formatarData, formatarDataHora, formatarHora, formatarMoeda, formatarTelefone } from "@/lib/format";
-import { isAdminOrPastor, podeFinanceiro } from "@/lib/permissions";
+import { isLideranca, podeFinanceiro } from "@/lib/permissions";
 import { gerarPayloadPix } from "@/lib/pix";
 import { createClient } from "@/lib/supabase/server";
 import { AdicionarInscrito } from "./adicionar-inscrito";
@@ -98,7 +98,7 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
   if (!evento) notFound();
 
   const valor = evento.valor === null ? null : Number(evento.valor);
-  const gerencia = isAdminOrPastor(profile.role) || evento.responsavel_id === profile.id;
+  const gerencia = isLideranca(profile.role) || evento.responsavel_id === profile.id;
   const encerrado = new Date(evento.fim) < new Date();
 
   let bloqueio: string | null = null;
@@ -122,7 +122,7 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
             </Link>
           </Button>
         )}
-        {gerencia && isAdminOrPastor(profile.role) && (
+        {gerencia && isLideranca(profile.role) && (
           <Button asChild variant="outline" size="sm">
             <Link href={`/app/eventos/${evento.id}/editar`}>
               <PencilIcon /> Editar

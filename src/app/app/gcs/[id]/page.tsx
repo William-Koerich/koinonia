@@ -12,7 +12,7 @@ import { requireProfile } from "@/lib/auth";
 import { descreverEncontro } from "@/lib/constants";
 import { getPessoas } from "@/lib/data/app";
 import { formatarCelular } from "@/lib/format";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isAdminOrPastor, isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { removerDoGc } from "../actions";
 import { ParticiparButton } from "../participar-button";
@@ -25,7 +25,7 @@ type Participante = { id: string; nome: string; celular?: string; ativo?: boolea
 export default async function GcPage({ params }: PageProps<"/app/gcs/[id]">) {
   const profile = await requireProfile();
   const { id } = await params;
-  const gerencia = isAdminOrPastor(profile.role);
+  const gerencia = isLideranca(profile.role);
 
   const supabase = await createClient();
   const { data: gc } = await supabase
@@ -35,9 +35,9 @@ export default async function GcPage({ params }: PageProps<"/app/gcs/[id]">) {
     .maybeSingle();
   if (!gc) notFound();
 
-  // ADMIN/PASTOR veem contato e inativos; os demais, só os nomes (view pública)
+  // ADMIN/PASTOR veem contato e inativos (dados de usuários); os demais, só os nomes (view pública)
   let participantes: Participante[];
-  if (gerencia) {
+  if (isAdminOrPastor(profile.role)) {
     const { data } = await supabase
       .from("koinonia_profiles")
       .select("id, nome_completo, celular, ativo")

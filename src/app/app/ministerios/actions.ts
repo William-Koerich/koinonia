@@ -6,13 +6,14 @@ import { erroValidacao, mensagemErroBanco } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { ministerioSchema, type MinisterioInput } from "@/lib/validation/ministerio";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 function mensagemErro(error: Parameters<typeof mensagemErroBanco>[0]) {
   return error.code === "23505" ? "Já existe um ministério com esse nome." : mensagemErroBanco(error);
 }
 
 export async function salvarMinisterio(id: string | null, input: MinisterioInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = ministerioSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -28,7 +29,7 @@ export async function salvarMinisterio(id: string | null, input: MinisterioInput
 }
 
 export async function excluirMinisterio(id: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { error } = await supabase.from("koinonia_ministerios").delete().eq("id", id);

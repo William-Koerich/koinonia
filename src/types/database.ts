@@ -1682,6 +1682,9 @@ isOneToOne: false
 "koinonia_financeiro_vencimento":
 { Args: { "p_frequencia": Database["public"]['Enums']["koinonia_recorrencia_frequencia"],"p_inicio": string,"p_n": number }; Returns: string
                            },
+"koinonia_gc_definir":
+{ Args: { "p_gc_atual"?: string,"p_gc_id": string,"p_profile_id": string }; Returns: undefined
+                           },
 "koinonia_hoje_sp":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1705,6 +1708,9 @@ isOneToOne: false
                            },
 "koinonia_is_lider_of_profile":
 { Args: { "p_profile_id": string }; Returns: boolean
+                           },
+"koinonia_is_lideranca":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "koinonia_is_membro_ativo":
 { Args: Record<PropertyKey, never>; Returns: boolean

@@ -10,6 +10,7 @@ import { flash } from "@/lib/flash";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { albumSchema, type AlbumInput } from "@/lib/validation/acervo";
+import { ROLES_LIDERANCA } from "@/lib/permissions";
 
 function revalidar() {
   updateTag(TAGS.acervo); // site público
@@ -17,7 +18,7 @@ function revalidar() {
 }
 
 export async function salvarAlbum(id: string | null, input: AlbumInput): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const parsed = albumSchema.safeParse(input);
   if (!parsed.success) return erroValidacao(parsed.error);
@@ -45,7 +46,7 @@ export async function salvarAlbum(id: string | null, input: AlbumInput): Promise
 }
 
 export async function excluirAlbum(id: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("koinonia_acervo_albuns").delete().eq("id", id).select("id");
@@ -59,7 +60,7 @@ export async function excluirAlbum(id: string): Promise<ActionResult> {
 
 /** Busca de novo a lista de fotos da pasta (fotos novas aparecem sozinhas em até 1h) */
 export async function atualizarFotos(pastaId: string): Promise<ActionResult> {
-  if (!(await autorizar("ADMIN", "PASTOR"))) return { ok: false, error: SEM_PERMISSAO };
+  if (!(await autorizar(...ROLES_LIDERANCA))) return { ok: false, error: SEM_PERMISSAO };
 
   updateTag(tagFotosDrive(pastaId));
   revalidar();

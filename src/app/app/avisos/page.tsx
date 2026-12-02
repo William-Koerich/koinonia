@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth";
 import { formatarData, hojeISO } from "@/lib/format";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { excluirAviso } from "./actions";
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Avisos" };
 
 export default async function AvisosPage() {
   const profile = await requireProfile();
-  const gerencia = isAdminOrPastor(profile.role);
+  const gerencia = isLideranca(profile.role);
 
   // a RLS já limita: membros recebem só os vigentes; ADMIN/PASTOR, todos
   const supabase = await createClient();

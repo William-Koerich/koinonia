@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getProfile } from "@/lib/auth";
 import { SEM_PERMISSAO } from "@/lib/actions";
 import { mensagemErroBanco } from "@/lib/errors";
-import { isAdminOrPastor } from "@/lib/permissions";
+import { isAdminOrPastor, isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
@@ -13,13 +13,15 @@ const idSchema = z.uuid();
 
 /**
  * ADMIN/PASTOR gerenciam qualquer ministério (inclusive líderes).
- * O líder só vincula/desvincula membros comuns do ministério que lidera.
+ * Líderes de ministério vinculam/desvinculam membros comuns de qualquer
+ * ministério; quem não tem esse papel, só no ministério que lidera.
  * A RLS de koinonia_ministerio_membros garante o mesmo no banco.
  */
 async function permissao(ministerioId: string): Promise<"total" | "lider" | null> {
   const profile = await getProfile();
   if (!profile?.ativo) return null;
   if (isAdminOrPastor(profile.role)) return "total";
+  if (isLideranca(profile.role)) return "lider";
 
   const supabase = await createClient();
   const { data } = await supabase
