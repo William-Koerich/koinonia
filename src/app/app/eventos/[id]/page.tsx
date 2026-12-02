@@ -21,6 +21,7 @@ import { requireProfile } from "@/lib/auth";
 import { siteConfig } from "@/config/site";
 import { getPessoas } from "@/lib/data/app";
 import { getContribuicao } from "@/lib/data/site";
+import { descreverIngressos, type FaixasIdade } from "@/lib/ingressos";
 import { formatarData, formatarDataHora, formatarHora, formatarMoeda, formatarTelefone } from "@/lib/format";
 import { isLideranca, podeFinanceiro } from "@/lib/permissions";
 import { gerarPayloadPix } from "@/lib/pix";
@@ -83,13 +84,13 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
     supabase
       .from("koinonia_eventos")
       .select(
-        "id, titulo, descricao, inicio, fim, valor, vagas, publico, logradouro, numero, complemento, bairro, cidade, uf, imagem_path, responsavel_id, pix_chave, pix_tipo, pix_recebedor, responsavel:koinonia_perfis_basicos!koinonia_eventos_responsavel_id_fkey(nome_completo)",
+        "id, titulo, descricao, inicio, fim, valor, vagas, publico, logradouro, numero, complemento, bairro, cidade, uf, imagem_path, gratis_ate_idade, meia_ate_idade, responsavel_id, pix_chave, pix_tipo, pix_recebedor, responsavel:koinonia_perfis_basicos!koinonia_eventos_responsavel_id_fkey(nome_completo)",
       )
       .eq("id", id)
       .maybeSingle(),
     supabase
       .from("koinonia_evento_inscricoes")
-      .select("status, pagamento_informado_em, created_at, checkin_em, codigo")
+      .select("status, pagamento_informado_em, created_at, checkin_em, codigo, qtd_inteira, qtd_meia, qtd_gratis, valor_total")
       .eq("evento_id", id)
       .eq("profile_id", profile.id)
       .maybeSingle(),
@@ -106,7 +107,10 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
   else if (evento.publico === "homens" && profile.genero !== "masculino") bloqueio = "Este evento é exclusivo para homens.";
   else if (evento.publico === "mulheres" && profile.genero !== "feminino") bloqueio = "Este evento é exclusivo para mulheres.";
 
-  const pix = minha?.status === "pendente" && valor ? await dadosPix(valor, evento) : null;
+  const faixas = { gratisAte: evento.gratis_ate_idade, meiaAte: evento.meia_ate_idade };
+  // o PIX é do valor da inscrição (todos os ingressos da família)
+  const aPagar = minha?.valor_total == null ? 0 : Number(minha.valor_total);
+  const pix = minha?.status === "pendente" && aPagar > 0 ? await dadosPix(aPagar, evento) : null;
   const qr = minha?.status === "confirmada" && !encerrado ? await qrCheckin(evento.id, minha.codigo) : null;
 
   return (
@@ -136,7 +140,14 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
         <MinhaInscricao
           eventoId={evento.id}
           valor={valor}
-          inscricao={minha}
+          faixas={faixas}
+          inscricao={
+            minha && {
+              ...minha,
+              ingressos: { inteira: minha.qtd_inteira, meia: minha.qtd_meia, gratis: minha.qtd_gratis },
+              valorTotal: minha.valor_total === null ? null : Number(minha.valor_total),
+            }
+          }
           bloqueio={bloqueio}
           pix={pix}
           lotacao={(lotacao as Lotacao | null) ?? null}
@@ -148,6 +159,7 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
         <Inscritos
           eventoId={evento.id}
           valor={valor}
+          faixas={faixas}
           vagas={evento.vagas}
           encerrado={encerrado}
           podeFinanceiro={podeFinanceiro(profile)}
@@ -161,12 +173,14 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
 async function Inscritos({
   eventoId,
   valor,
+  faixas,
   vagas,
   encerrado,
   podeFinanceiro,
 }: {
   eventoId: string;
   valor: number | null;
+  faixas: FaixasIdade;
   vagas: number | null;
   encerrado: boolean;
   podeFinanceiro: boolean;
@@ -175,18 +189,23 @@ async function Inscritos({
   const { data: inscricoes, error } = await supabase
     .from("koinonia_evento_inscricoes")
     .select(
-      "id, status, observacao, pagamento_informado_em, created_at, checkin_em, profile_id, convidado_nome, convidado_celular, pessoa:koinonia_profiles!koinonia_evento_inscricoes_profile_id_fkey(nome_completo, celular)",
+      // nome pela view de nomes (líderes não leem perfis); celular só para quem pode ver perfis
+      "id, status, observacao, pagamento_informado_em, created_at, checkin_em, profile_id, convidado_nome, convidado_celular, qtd_inteira, qtd_meia, qtd_gratis, qtd_total, valor_total, pessoa:koinonia_perfis_basicos!koinonia_evento_inscricoes_profile_id_fkey(nome_completo), contato:koinonia_profiles!koinonia_evento_inscricoes_profile_id_fkey(celular)",
     )
     .eq("evento_id", eventoId)
     .order("created_at");
   if (error) throw new Error(error.message);
 
-  const confirmadas = inscricoes.filter((i) => i.status === "confirmada").length;
+  // vagas e presença contam ingressos (cada inscrição é uma família)
+  const ingressos = (lista: typeof inscricoes) => lista.reduce((t, i) => t + (i.qtd_total ?? 0), 0);
+  const confirmadasLista = inscricoes.filter((i) => i.status === "confirmada");
+  const confirmadas = ingressos(confirmadasLista);
   const pendentes = inscricoes.filter((i) => i.status === "pendente");
   const pagamentoInformado = pendentes.filter((i) => i.pagamento_informado_em).length;
   const fila = inscricoes.filter((i) => i.status === "espera"); // já em ordem de chegada
-  const presentes = inscricoes.filter((i) => i.checkin_em).length;
-  const ocupadas = confirmadas + pendentes.length;
+  const presentes = ingressos(inscricoes.filter((i) => i.checkin_em));
+  const ocupadas = confirmadas + ingressos(pendentes);
+  const arrecadado = confirmadasLista.reduce((t, i) => t + Number(i.valor_total ?? 0), 0);
 
   // pendentes que avisaram pagamento primeiro, depois as demais; a fila por último, na ordem
   const peso = (i: (typeof inscricoes)[number]) =>
@@ -208,7 +227,8 @@ async function Inscritos({
           {!encerrado && (
             <AdicionarInscrito
               eventoId={eventoId}
-              pago={valor !== null}
+              valor={valor}
+              faixas={faixas}
               podeFinanceiro={podeFinanceiro}
               pessoas={await getPessoas()}
               jaInscritos={inscricoes.flatMap((i) => (i.profile_id ? [i.profile_id] : []))}
@@ -219,13 +239,16 @@ async function Inscritos({
 
       <div className={`mb-4 grid grid-cols-2 gap-3 ${valor === null ? "lg:grid-cols-3" : "lg:grid-cols-5"}`}>
         {[
-          { rotulo: vagas ? `Vagas ocupadas (de ${vagas})` : "Confirmadas", valor: vagas ? `${ocupadas}/${vagas}` : String(confirmadas) },
+          {
+            rotulo: vagas ? `Ingressos ocupando vaga (de ${vagas})` : "Ingressos confirmados",
+            valor: vagas ? `${ocupadas}/${vagas}` : String(confirmadas),
+          },
           ...(valor === null
             ? []
             : [{ rotulo: "Pendentes · avisaram que pagaram", valor: `${pendentes.length} · ${pagamentoInformado}` }]),
           { rotulo: "Na fila de espera", valor: String(fila.length) },
           { rotulo: "Presentes (check-in)", valor: `${presentes}/${confirmadas}` },
-          ...(valor === null ? [] : [{ rotulo: "Arrecadado (confirmadas)", valor: formatarMoeda(confirmadas * valor) }]),
+          ...(valor === null ? [] : [{ rotulo: "Arrecadado (confirmadas)", valor: formatarMoeda(arrecadado) }]),
         ].map((item) => (
           <Card key={item.rotulo} className="py-4">
             <CardHeader className="px-4">
@@ -252,7 +275,9 @@ async function Inscritos({
             <TableBody>
               {ordenadas.map((i) => {
                 const nome = i.pessoa?.nome_completo ?? i.convidado_nome ?? "Usuário";
-                const celular = i.pessoa?.celular ?? i.convidado_celular;
+                const celular = i.contato?.celular ?? i.convidado_celular;
+                const qtd = { inteira: i.qtd_inteira, meia: i.qtd_meia, gratis: i.qtd_gratis };
+                const aPagar = Number(i.valor_total ?? 0);
                 return (
                   <TableRow key={i.id}>
                     <TableCell className="align-top">
@@ -265,6 +290,10 @@ async function Inscritos({
                           {formatarTelefone(celular)}
                         </a>
                       )}
+                      <p className="mt-1 text-xs">
+                        {descreverIngressos(qtd, valor === null)}
+                        {valor !== null && ` · ${aPagar > 0 ? formatarMoeda(aPagar) : "sem pagamento"}`}
+                      </p>
                       {i.observacao && <p className="mt-1 max-w-xs text-xs text-muted-foreground italic">“{i.observacao}”</p>}
                     </TableCell>
                     <TableCell className="align-top">
@@ -290,7 +319,7 @@ async function Inscritos({
                         inscricaoId={i.id}
                         nome={nome}
                         status={i.status}
-                        pago={valor !== null}
+                        pago={aPagar > 0}
                         podeFinanceiro={podeFinanceiro}
                       />
                     </TableCell>

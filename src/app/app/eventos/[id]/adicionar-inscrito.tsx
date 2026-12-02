@@ -3,6 +3,7 @@
 import { UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
+import { IngressosSeletor } from "@/components/forms/ingressos-seletor";
 import { PessoaCombobox, type PessoaOpcao } from "@/components/forms/pessoa-combobox";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useActionForm } from "@/components/forms/use-action-form";
@@ -23,20 +24,23 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { formatarCelular } from "@/lib/format";
+import type { FaixasIdade } from "@/lib/ingressos";
 import { NOVO_INSCRITO_VAZIO, novoInscritoSchema } from "@/lib/validation/inscricao";
 import { adicionarInscrito } from "./actions";
 
 /** Responsável pelo evento inscreve um convidado (sem conta) ou um membro */
 export function AdicionarInscrito({
   eventoId,
-  pago,
+  valor,
+  faixas,
   podeFinanceiro,
   pessoas,
   jaInscritos,
 }: {
   eventoId: string;
-  /** evento tem valor (mostra "pagamento já recebido") */
-  pago: boolean;
+  /** valor da inteira; null = evento gratuito */
+  valor: number | null;
+  faixas: FaixasIdade;
   /** só a tesouraria registra pagamento já recebido (lança a entrada no financeiro) */
   podeFinanceiro: boolean;
   pessoas: PessoaOpcao[];
@@ -138,12 +142,24 @@ export function AdicionarInscrito({
               </Field>
             )}
 
+            <Field data-invalid={!!errors.ingressos}>
+              <FieldLabel>Ingressos</FieldLabel>
+              <Controller
+                control={form.control}
+                name="ingressos"
+                render={({ field }) => (
+                  <IngressosSeletor valor={valor} faixas={faixas} value={field.value} onChange={field.onChange} />
+                )}
+              />
+              <FieldError errors={[errors.ingressos]} />
+            </Field>
+
             <Field>
               <FieldLabel htmlFor="observacao_inscrito">Observação</FieldLabel>
               <Textarea id="observacao_inscrito" rows={2} placeholder="Opcional" {...form.register("observacao")} />
             </Field>
 
-            {pago && podeFinanceiro && (
+            {valor !== null && podeFinanceiro && (
               <Controller
                 control={form.control}
                 name="pago"

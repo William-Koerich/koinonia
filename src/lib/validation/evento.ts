@@ -8,6 +8,13 @@ export const PUBLICOS = [
   { value: "mulheres", label: "Mulheres" },
 ] as const;
 
+/** Idade de 0 a 17 anos; vazio = não se aplica (null) */
+const idadeOpcional = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || (/^\d{1,2}$/.test(v) && Number(v) <= 17), "Informe uma idade de 0 a 17 anos.")
+  .transform((v) => (v === "" ? null : Number(v)));
+
 const dataHora = (rotulo: string) =>
   z
     .string()
@@ -44,12 +51,21 @@ export const eventoSchema = enderecoSchema
       .string()
       .nullable()
       .transform((v) => v || null),
+    // evento pago: crianças até essa idade não pagam / pagam meia (vazio = não tem)
+    gratis_ate_idade: idadeOpcional,
+    meia_ate_idade: idadeOpcional,
   })
   .refine((e) => new Date(e.fim) > new Date(e.inicio), {
     message: "O término deve ser depois do início.",
     path: ["fim"],
   })
-  .refine((e) => !e.pix_chave || e.pix_tipo, { message: "Selecione o tipo da chave.", path: ["pix_tipo"] });
+  .refine((e) => !e.pix_chave || e.pix_tipo, { message: "Selecione o tipo da chave.", path: ["pix_tipo"] })
+  .refine((e) => e.meia_ate_idade === null || e.gratis_ate_idade === null || e.meia_ate_idade > e.gratis_ate_idade, {
+    message: "A idade da meia entrada deve ser maior que a do não pagante.",
+    path: ["meia_ate_idade"],
+  })
+  // evento gratuito não tem meia nem não pagante
+  .transform((e) => (e.valor === null ? { ...e, gratis_ate_idade: null, meia_ate_idade: null } : e));
 
 export type EventoInput = z.input<typeof eventoSchema>;
 
@@ -67,4 +83,6 @@ export const EVENTO_VAZIO: EventoInput = {
   pix_tipo: "",
   pix_recebedor: "",
   imagem_path: null,
+  gratis_ate_idade: "",
+  meia_ate_idade: "",
 };

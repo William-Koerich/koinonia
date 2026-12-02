@@ -11,7 +11,8 @@ import { dispararPendentes } from "@/lib/notificacoes";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult, Enums } from "@/lib/types";
 import { FORMAS_PAGAMENTO } from "@/lib/validation/financeiro";
-import { novoInscritoSchema, type NovoInscritoInput } from "@/lib/validation/inscricao";
+import type { Ingressos } from "@/lib/ingressos";
+import { ingressosSchema, novoInscritoSchema, type NovoInscritoInput } from "@/lib/validation/inscricao";
 
 const observacaoSchema = z
   .string()
@@ -34,18 +35,30 @@ function enviarAvisos() {
   after(dispararPendentes);
 }
 
-/** O membro se inscreve. Status (pendente/confirmada) e regras ficam no banco. */
-export async function inscrever(eventoId: string, observacao: string): Promise<ActionResult> {
+/**
+ * O membro se inscreve com os ingressos da família. Status (pendente/
+ * confirmada/espera), valor e o que o evento aceita ficam no banco.
+ */
+export async function inscrever(eventoId: string, observacao: string, ingressos: Ingressos): Promise<ActionResult> {
   const profile = await getProfile();
   if (!profile?.ativo) return { ok: false, error: SEM_PERMISSAO };
 
   const obs = observacaoSchema.safeParse(observacao);
   if (!obs.success) return { ok: false, error: obs.error.issues[0].message };
+  const qtd = ingressosSchema.safeParse(ingressos);
+  if (!qtd.success) return { ok: false, error: qtd.error.issues[0].message };
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("koinonia_evento_inscricoes")
-    .insert({ evento_id: eventoId, profile_id: profile.id, observacao: obs.data })
+    .insert({
+      evento_id: eventoId,
+      profile_id: profile.id,
+      observacao: obs.data,
+      qtd_inteira: qtd.data.inteira,
+      qtd_meia: qtd.data.meia,
+      qtd_gratis: qtd.data.gratis,
+    })
     .select("status")
     .single();
   if (error) {
@@ -61,7 +74,7 @@ export async function inscrever(eventoId: string, observacao: string): Promise<A
     message: {
       confirmada: "Inscrição confirmada! Te esperamos lá.",
       pendente: "Inscrição feita! Faça o pagamento e avise pelo botão “Já paguei”.",
-      espera: "O evento está lotado. Você entrou na fila de espera e será avisado se abrir uma vaga.",
+      espera: "Não há vagas para todos os ingressos. Você entrou na fila de espera e será avisado se abrir vaga.",
       recusada: "Inscrição registrada.",
     }[data.status],
   };
@@ -141,6 +154,9 @@ export async function adicionarInscrito(eventoId: string, input: NovoInscritoInp
     evento_id: eventoId,
     status: d.pago ? "confirmada" : "pendente",
     observacao: d.observacao,
+    qtd_inteira: d.ingressos.inteira,
+    qtd_meia: d.ingressos.meia,
+    qtd_gratis: d.ingressos.gratis,
     ...(d.tipo === "membro"
       ? { profile_id: d.profile_id }
       : { profile_id: null, convidado_nome: d.convidado_nome, convidado_celular: d.convidado_celular || null }),

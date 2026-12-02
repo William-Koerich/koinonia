@@ -40,6 +40,7 @@ export function EventoForm({
     action: (v) => salvarEvento(id ?? null, v),
   });
   const { errors } = form.formState;
+  const pago = form.watch("valor") !== "";
 
   return (
     <FormProvider {...form}>
@@ -126,6 +127,39 @@ export function EventoForm({
               <FieldError errors={[errors.publico]} />
             </Field>
           </div>
+
+          {pago && (
+            <div className="space-y-2">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field data-invalid={!!errors.gratis_ate_idade}>
+                  <FieldLabel htmlFor="gratis_ate_idade">Não pagante até (idade)</FieldLabel>
+                  <Input
+                    id="gratis_ate_idade"
+                    inputMode="numeric"
+                    placeholder="Ex.: 5"
+                    aria-invalid={!!errors.gratis_ate_idade}
+                    {...form.register("gratis_ate_idade")}
+                  />
+                  <FieldError errors={[errors.gratis_ate_idade]} />
+                </Field>
+                <Field data-invalid={!!errors.meia_ate_idade}>
+                  <FieldLabel htmlFor="meia_ate_idade">Meia entrada até (idade)</FieldLabel>
+                  <Input
+                    id="meia_ate_idade"
+                    inputMode="numeric"
+                    placeholder="Ex.: 12"
+                    aria-invalid={!!errors.meia_ate_idade}
+                    {...form.register("meia_ate_idade")}
+                  />
+                  <FieldError errors={[errors.meia_ate_idade]} />
+                </Field>
+              </div>
+              <FieldDescription>
+                Opcionais. Com a idade preenchida, quem se inscreve escolhe quantos ingressos são inteira, meia ou não
+                pagante. Em branco, o evento não tem essa opção.
+              </FieldDescription>
+            </div>
+          )}
 
           <Field data-invalid={!!errors.vagas}>
             <FieldLabel htmlFor="vagas">Vagas</FieldLabel>

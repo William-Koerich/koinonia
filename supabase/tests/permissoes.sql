@@ -284,6 +284,53 @@ select koinonia_teste_ok((select pix_chave = '47999990000' from koinonia_eventos
 reset role;
 
 \echo
+\echo '== Ingressos: família, meia e não pagante'
+reset role;
+select set_config('request.jwt.claims', '', true);
+-- e8: R$ 50, até 5 anos não paga, até 12 paga meia, 5 ingressos; e9: gratuito
+insert into public.koinonia_eventos (id, titulo, cep, logradouro, numero, bairro, cidade, uf, inicio, fim, valor, gratis_ate_idade, meia_ate_idade, vagas, responsavel_id, publico) values
+  ('99999999-0000-4000-a000-0000000000e8', 'Família Teste', '89030410', 'R', '1', 'B', 'C', 'SC', now() + interval '4 days', now() + interval '4 days 2 hours', 50, 5, 12, 5, :'admin_id', 'todos'),
+  ('99999999-0000-4000-a000-0000000000e9', 'Gratuito Família Teste', '89030410', 'R', '1', 'B', 'C', 'SC', now() + interval '4 days', now() + interval '4 days 2 hours', null, null, null, null, :'admin_id', 'todos');
+select koinonia_teste_bloqueia($$insert into koinonia_eventos (titulo, cep, logradouro, numero, bairro, cidade, uf, inicio, fim, valor, gratis_ate_idade, meia_ate_idade, responsavel_id)
+  values ('x', '89030410', 'R', '1', 'B', 'C', 'SC', now() + interval '1 day', now() + interval '1 day 1 hour', 50, 10, 8, auth.uid())$$,
+  'idade da meia precisa ser maior que a do não pagante');
+select koinonia_teste_como('membro');
+set local role authenticated;
+with i as (insert into koinonia_evento_inscricoes (evento_id, profile_id, qtd_inteira, qtd_meia, qtd_gratis)
+           values ('99999999-0000-4000-a000-0000000000e8', auth.uid(), 2, 1, 1) returning status, qtd_total, valor_total)
+select koinonia_teste_ok((select status = 'pendente' and qtd_total = 4 and valor_total = 125 from i),
+  'membro inscreve a família: 2 inteiras + 1 meia + 1 não pagante = R$ 125,00');
+select koinonia_teste_ok((select ocupadas = 4 from koinonia_evento_lotacao('99999999-0000-4000-a000-0000000000e8')),
+  'vagas contam ingressos, não inscrições');
+with i as (insert into koinonia_evento_inscricoes (evento_id, profile_id, qtd_inteira, qtd_meia)
+           values ('99999999-0000-4000-a000-0000000000e9', auth.uid(), 1, 2) returning status, qtd_inteira, qtd_meia, valor_total)
+select koinonia_teste_ok((select status = 'confirmada' and qtd_inteira = 3 and qtd_meia = 0 and valor_total is null from i),
+  'evento gratuito conta só pessoas e confirma na hora');
+select koinonia_teste_bloqueia($$insert into koinonia_evento_inscricoes (evento_id, profile_id, qtd_inteira) values ('99999999-0000-4000-a000-0000000000e3', auth.uid(), 21)$$,
+  'no máximo 20 ingressos por inscrição');
+reset role;
+select koinonia_teste_como('pastor');
+set local role authenticated;
+select koinonia_teste_bloqueia($$insert into koinonia_evento_inscricoes (evento_id, convidado_nome, qtd_inteira, qtd_meia)
+  values ('99999999-0000-4000-a000-0000000000e2', 'Meia Indevida', 1, 1)$$, 'meia só em evento que tem meia entrada');
+with i as (insert into koinonia_evento_inscricoes (evento_id, convidado_nome, qtd_inteira) values ('99999999-0000-4000-a000-0000000000e8', 'Família Grande', 2) returning status)
+select koinonia_teste_ok((select status = 'espera' from i), 'sem lugar para todos os ingressos: vai para a fila de espera');
+with i as (insert into koinonia_evento_inscricoes (evento_id, convidado_nome, qtd_inteira, qtd_gratis)
+           values ('99999999-0000-4000-a000-0000000000e8', 'Só Criança', 0, 1) returning id, status, valor_total)
+select koinonia_teste_ok((select status = 'confirmada' and valor_total = 0 from i)
+                         and not exists (select 1 from koinonia_financeiro_entradas e join koinonia_evento_inscricoes x on x.id = e.inscricao_id where x.convidado_nome = 'Só Criança'),
+  'só não pagante em evento pago: confirmada, sem pagamento nem entrada');
+select koinonia_teste_bloqueia($$update koinonia_evento_inscricoes set qtd_inteira = 3 where convidado_nome = 'Família Grande'$$,
+  'ingressos não mudam depois da inscrição');
+reset role;
+select koinonia_teste_como('membro');
+set local role authenticated;
+delete from koinonia_evento_inscricoes where evento_id = '99999999-0000-4000-a000-0000000000e8' and profile_id = auth.uid();
+reset role;
+select koinonia_teste_ok((select status = 'pendente' from koinonia_evento_inscricoes where convidado_nome = 'Família Grande'),
+  'família da fila é chamada quando cabem os ingressos dela');
+
+\echo
 \echo '== Cantina: cardápio e reservas'
 reset role;
 select set_config('request.jwt.claims', '', true); -- dados de teste criados como sistema

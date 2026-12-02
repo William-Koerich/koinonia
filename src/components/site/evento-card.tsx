@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import type { EventoPublico } from "@/lib/data/site";
+import { descreverFaixas } from "@/lib/ingressos";
 import { urlDoStorage } from "@/lib/storage";
 import { formatarDataLonga, formatarHora, formatarValorEvento } from "@/lib/format";
 import type { Enums } from "@/lib/types";
@@ -43,6 +44,10 @@ export function EventoCard({
     .filter(Boolean)
     .join(" · ");
   const imagem = urlDoStorage(evento.imagem_path);
+  const faixas = descreverFaixas(evento.valor === null ? null : Number(evento.valor), {
+    gratisAte: evento.gratis_ate_idade,
+    meiaAte: evento.meia_ate_idade,
+  });
 
   return (
     <Card className={cn("h-full", imagem && "overflow-hidden pt-0", className)}>
@@ -59,6 +64,7 @@ export function EventoCard({
           <Badge variant="outline">{PUBLICO_LABEL[evento.publico]}</Badge>
         </div>
         <CardTitle className="text-lg">{evento.titulo}</CardTitle>
+        {faixas && <p className="text-xs text-muted-foreground">{faixas}</p>}
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p className="flex gap-2">

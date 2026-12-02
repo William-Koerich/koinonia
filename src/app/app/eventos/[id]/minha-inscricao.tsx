@@ -3,12 +3,15 @@
 import { CheckCircle2Icon, ClockIcon, HourglassIcon, Loader2Icon, QrCodeIcon, XCircleIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { IngressosSeletor } from "@/components/forms/ingressos-seletor";
 import { CopyButton } from "@/components/site/copy-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { formatarDataHora, formatarHora, formatarValorEvento } from "@/lib/format";
+import { formatarDataHora, formatarHora, formatarMoeda } from "@/lib/format";
+import { descreverIngressos, totalIngressos, type FaixasIdade, type Ingressos } from "@/lib/ingressos";
+import { INGRESSO_UNICO } from "@/lib/validation/inscricao";
 import type { ActionResult } from "@/lib/types";
 import { cancelarInscricao, informarPagamento, inscrever } from "./actions";
 
@@ -17,22 +20,26 @@ type Inscricao = {
   pagamento_informado_em: string | null;
   created_at: string;
   checkin_em: string | null;
+  ingressos: Ingressos;
+  /** null = evento gratuito; 0 = só não pagantes */
+  valorTotal: number | null;
 };
 
 export type DadosPix = { payload: string; qrSvg: string; chave: string; tipo: string };
 export type Lotacao = { vagas: number | null; ocupadas: number; na_espera: number; minha_posicao: number | null };
 
-/** "Restam 3 vagas" / "Esgotado · 2 na fila"; sem limite, nada */
+/** "Restam 3 vagas" / "Esgotado · 2 na fila"; sem limite, nada (vaga = ingresso) */
 function textoVagas(l: Lotacao | null) {
   if (!l?.vagas) return null;
   const restam = Math.max(l.vagas - l.ocupadas, 0);
-  if (restam > 0) return `${restam} de ${l.vagas} ${l.vagas === 1 ? "vaga disponível" : "vagas disponíveis"}.`;
+  if (restam > 0) return `${restam} de ${l.vagas} ${l.vagas === 1 ? "ingresso disponível" : "ingressos disponíveis"}.`;
   return `Vagas esgotadas${l.na_espera ? ` · ${l.na_espera} na fila de espera` : ""}.`;
 }
 
 export function MinhaInscricao({
   eventoId,
   valor,
+  faixas,
   inscricao,
   bloqueio,
   pix,
@@ -41,6 +48,7 @@ export function MinhaInscricao({
 }: {
   eventoId: string;
   valor: number | null;
+  faixas: FaixasIdade;
   inscricao: Inscricao | null;
   /** motivo para não poder se inscrever (encerrado, público) */
   bloqueio: string | null;
@@ -51,6 +59,7 @@ export function MinhaInscricao({
 }) {
   const [pending, startTransition] = useTransition();
   const [observacao, setObservacao] = useState("");
+  const [ingressos, setIngressos] = useState<Ingressos>(INGRESSO_UNICO);
 
   function executar(acao: () => Promise<ActionResult>) {
     startTransition(async () => {
@@ -62,17 +71,18 @@ export function MinhaInscricao({
 
   // ------------------------------------------------------- sem inscrição
   if (!inscricao) {
-    const lotado = !!lotacao?.vagas && lotacao.ocupadas >= lotacao.vagas;
+    // sem lugar para todos os ingressos escolhidos: a inscrição vai para a fila
+    const lotado = !!lotacao?.vagas && lotacao.ocupadas + totalIngressos(ingressos) > lotacao.vagas;
     return (
       <Card>
         <CardHeader>
           <CardTitle>Inscrição</CardTitle>
           <CardDescription>
             {lotado
-              ? "O evento está lotado. Entre na fila de espera: se alguém desistir, a vaga é sua (na ordem da fila) e você é avisado."
+              ? "Não há ingressos para todos que você escolheu. Entre na fila de espera: se alguém desistir, a vaga é sua (na ordem da fila) e você é avisado."
               : valor === null
-                ? "Evento gratuito: sua inscrição é confirmada na hora."
-                : `Valor: ${formatarValorEvento(valor)}. Você paga por PIX depois de se inscrever.`}
+                ? "Evento gratuito: informe quantas pessoas vão (você e sua família). A inscrição é confirmada na hora."
+                : "Escolha os ingressos para você e sua família. Você paga tudo junto por PIX depois de se inscrever."}
           </CardDescription>
           {textoVagas(lotacao) && <p className="text-sm font-medium">{textoVagas(lotacao)}</p>}
         </CardHeader>
@@ -82,18 +92,22 @@ export function MinhaInscricao({
           ) : (
             <>
               <Field>
+                <FieldLabel>Ingressos</FieldLabel>
+                <IngressosSeletor valor={valor} faixas={faixas} value={ingressos} onChange={setIngressos} />
+              </Field>
+              <Field>
                 <FieldLabel htmlFor="observacao">Observação</FieldLabel>
                 <Textarea
                   id="observacao"
                   rows={2}
                   maxLength={500}
-                  placeholder="Opcional (ex.: restrição alimentar, vou com acompanhante)"
+                  placeholder="Opcional (ex.: nomes e idades das crianças, restrição alimentar)"
                   value={observacao}
                   onChange={(e) => setObservacao(e.target.value)}
                 />
                 <FieldDescription>Visível só para o responsável pelo evento.</FieldDescription>
               </Field>
-              <Button disabled={pending} onClick={() => executar(() => inscrever(eventoId, observacao))}>
+              <Button disabled={pending} onClick={() => executar(() => inscrever(eventoId, observacao, ingressos))}>
                 {pending && <Loader2Icon className="animate-spin" />}
                 {lotado ? "Entrar na fila de espera" : "Quero me inscrever"}
               </Button>
@@ -113,6 +127,7 @@ export function MinhaInscricao({
             <CheckCircle2Icon className="mt-0.5 size-6 shrink-0 text-emerald-600" />
             <div>
               <p className="font-medium">Inscrição confirmada!</p>
+              <p className="text-sm">{descreverIngressos(inscricao.ingressos, valor === null)}</p>
               <p className="text-sm text-muted-foreground">
                 {inscricao.checkin_em
                   ? `Presença registrada às ${formatarHora(inscricao.checkin_em)}. Bom evento!`
@@ -134,7 +149,8 @@ export function MinhaInscricao({
                   <QrCodeIcon className="size-4" /> Seu ingresso
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Mostre este QR Code na entrada do evento para registrar sua presença. Dica: tire um print.
+                  Mostre este QR Code na entrada do evento: ele vale para todos os ingressos da inscrição. Dica: tire um
+                  print.
                 </p>
               </div>
             </div>
@@ -202,7 +218,7 @@ export function MinhaInscricao({
         <CardDescription>
           {inscricao.pagamento_informado_em
             ? `Você avisou que pagou em ${formatarDataHora(inscricao.pagamento_informado_em)}. A tesouraria vai conferir e confirmar.`
-            : `Pague ${formatarValorEvento(valor)} por PIX e depois toque em “Já paguei”.`}
+            : `${descreverIngressos(inscricao.ingressos)}. Pague ${formatarMoeda(inscricao.valorTotal ?? 0)} por PIX e depois toque em “Já paguei”.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -211,14 +227,14 @@ export function MinhaInscricao({
             <div
               className="w-40 shrink-0 rounded-xl bg-white p-3 [&>svg]:h-auto [&>svg]:w-full"
               role="img"
-              aria-label={`QR Code PIX de ${formatarValorEvento(valor)}`}
+              aria-label={`QR Code PIX de ${formatarMoeda(inscricao.valorTotal ?? 0)}`}
               // SVG gerado no servidor pela biblioteca qrcode a partir do payload PIX
               dangerouslySetInnerHTML={{ __html: pix.qrSvg }}
             />
             <div className="min-w-0 space-y-3">
               <div>
                 <p className="text-xs text-muted-foreground">Valor</p>
-                <p className="text-2xl font-semibold">{formatarValorEvento(valor)}</p>
+                <p className="text-2xl font-semibold">{formatarMoeda(inscricao.valorTotal ?? 0)}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Chave PIX ({pix.tipo})</p>

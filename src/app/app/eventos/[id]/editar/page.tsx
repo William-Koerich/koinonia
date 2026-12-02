@@ -44,6 +44,8 @@ export default async function EditarEventoPage({ params }: PageProps<"/app/event
               pix_tipo: evento.pix_tipo ?? "",
               pix_recebedor: evento.pix_recebedor ?? "",
               imagem_path: evento.imagem_path,
+              gratis_ate_idade: evento.gratis_ate_idade === null ? "" : String(evento.gratis_ate_idade),
+              meia_ate_idade: evento.meia_ate_idade === null ? "" : String(evento.meia_ate_idade),
               cep: evento.cep,
               logradouro: evento.logradouro,
               numero: evento.numero,

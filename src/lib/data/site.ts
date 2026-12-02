@@ -29,6 +29,8 @@ export type EventoPublico = Pick<
   | "cidade"
   | "uf"
   | "imagem_path"
+  | "gratis_ate_idade"
+  | "meia_ate_idade"
 >;
 
 export async function getProximosEventos(limite?: number): Promise<EventoPublico[]> {
@@ -38,7 +40,7 @@ export async function getProximosEventos(limite?: number): Promise<EventoPublico
 
   let query = createPublicClient()
     .from("koinonia_eventos")
-    .select("id, titulo, descricao, inicio, fim, valor, publico, logradouro, numero, complemento, bairro, cidade, uf, imagem_path")
+    .select("id, titulo, descricao, inicio, fim, valor, publico, logradouro, numero, complemento, bairro, cidade, uf, imagem_path, gratis_ate_idade, meia_ate_idade")
     .gte("fim", new Date().toISOString())
     .order("inicio");
   if (limite) query = query.limit(limite);

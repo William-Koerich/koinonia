@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PUBLICO_LABEL } from "@/components/site/evento-card";
 import type { EventoPublico } from "@/lib/data/site";
 import { formatarHora, formatarValorEvento, LOCALE, TIME_ZONE } from "@/lib/format";
+import { descreverFaixas } from "@/lib/ingressos";
 import { urlDoStorage } from "@/lib/storage";
 import { Stagger, StaggerItem } from "./fx/reveal";
 
@@ -18,6 +19,10 @@ export function ListaEventos({ eventos, detalhada = false }: { eventos: EventoPu
       {eventos.map((e) => {
         const inicio = new Date(e.inicio);
         const imagem = detalhada ? urlDoStorage(e.imagem_path) : null;
+        const faixas = descreverFaixas(e.valor === null ? null : Number(e.valor), {
+          gratisAte: e.gratis_ate_idade,
+          meiaAte: e.meia_ate_idade,
+        });
         return (
           <StaggerItem key={e.id}>
             <article className="grid grid-cols-[4.5rem_1fr] gap-5 border-b border-border py-8 sm:grid-cols-[6rem_1fr_auto] sm:items-center sm:gap-8">
@@ -44,6 +49,7 @@ export function ListaEventos({ eventos, detalhada = false }: { eventos: EventoPu
                   <span className={e.valor === null ? "text-destaque" : undefined}>{formatarValorEvento(e.valor)}</span>
                   <span className="text-muted-foreground"> · {PUBLICO_LABEL[e.publico]}</span>
                 </p>
+                {faixas && <p className="max-w-56 text-xs text-muted-foreground sm:text-right">{faixas}</p>}
                 {/* sem login, o proxy leva ao /entrar e depois volta para a inscrição */}
                 <Link
                   href={`/app/eventos/${e.id}`}

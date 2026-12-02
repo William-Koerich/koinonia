@@ -657,14 +657,14 @@ isOneToOne: false
                   ]
                 },"koinonia_evento_inscricoes": {
                   Row: {
-                    "adicionado_por": string | null,"checkin_em": string | null,"checkin_por": string | null,"codigo": string,"convidado_celular": string | null,"convidado_nome": string | null,"created_at": string,"decidido_em": string | null,"decidido_por": string | null,"evento_id": string,"id": string,"observacao": string | null,"pagamento_informado_em": string | null,"profile_id": string | null,"status": Database["public"]['Enums']["koinonia_inscricao_status"]
+                    "adicionado_por": string | null,"checkin_em": string | null,"checkin_por": string | null,"codigo": string,"convidado_celular": string | null,"convidado_nome": string | null,"created_at": string,"decidido_em": string | null,"decidido_por": string | null,"evento_id": string,"id": string,"observacao": string | null,"pagamento_informado_em": string | null,"profile_id": string | null,"qtd_gratis": number,"qtd_inteira": number,"qtd_meia": number,"qtd_total": number | null,"status": Database["public"]['Enums']["koinonia_inscricao_status"],"valor_total": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "adicionado_por"?: string | null,"checkin_em"?: string | null,"checkin_por"?: string | null,"codigo"?: string,"convidado_celular"?: string | null,"convidado_nome"?: string | null,"created_at"?: string,"decidido_em"?: string | null,"decidido_por"?: string | null,"evento_id": string,"id"?: string,"observacao"?: string | null,"pagamento_informado_em"?: string | null,"profile_id"?: string | null,"status"?: Database["public"]['Enums']["koinonia_inscricao_status"]
+                    "adicionado_por"?: string | null,"checkin_em"?: string | null,"checkin_por"?: string | null,"codigo"?: string,"convidado_celular"?: string | null,"convidado_nome"?: string | null,"created_at"?: string,"decidido_em"?: string | null,"decidido_por"?: string | null,"evento_id": string,"id"?: string,"observacao"?: string | null,"pagamento_informado_em"?: string | null,"profile_id"?: string | null,"qtd_gratis"?: number,"qtd_inteira"?: number,"qtd_meia"?: number,"qtd_total"?: never,"status"?: Database["public"]['Enums']["koinonia_inscricao_status"],"valor_total"?: number | null
                   }
                   Update: {
-                    "adicionado_por"?: string | null,"checkin_em"?: string | null,"checkin_por"?: string | null,"codigo"?: string,"convidado_celular"?: string | null,"convidado_nome"?: string | null,"created_at"?: string,"decidido_em"?: string | null,"decidido_por"?: string | null,"evento_id"?: string,"id"?: string,"observacao"?: string | null,"pagamento_informado_em"?: string | null,"profile_id"?: string | null,"status"?: Database["public"]['Enums']["koinonia_inscricao_status"]
+                    "adicionado_por"?: string | null,"checkin_em"?: string | null,"checkin_por"?: string | null,"codigo"?: string,"convidado_celular"?: string | null,"convidado_nome"?: string | null,"created_at"?: string,"decidido_em"?: string | null,"decidido_por"?: string | null,"evento_id"?: string,"id"?: string,"observacao"?: string | null,"pagamento_informado_em"?: string | null,"profile_id"?: string | null,"qtd_gratis"?: number,"qtd_inteira"?: number,"qtd_meia"?: number,"qtd_total"?: never,"status"?: Database["public"]['Enums']["koinonia_inscricao_status"],"valor_total"?: number | null
                   }
                   Relationships: [
                     {
@@ -725,14 +725,14 @@ isOneToOne: false
                   ]
                 },"koinonia_eventos": {
                   Row: {
-                    "bairro": string,"cep": string,"cidade": string,"complemento": string | null,"created_at": string,"created_by": string | null,"descricao": string | null,"fim": string,"id": string,"imagem_path": string | null,"inicio": string,"logradouro": string,"numero": string,"pix_chave": string | null,"pix_recebedor": string | null,"pix_tipo": Database["public"]['Enums']["koinonia_tipo_chave_pix"] | null,"publico": Database["public"]['Enums']["koinonia_publico_evento"],"responsavel_id": string,"titulo": string,"uf": string,"updated_at": string,"vagas": number | null,"valor": number | null
+                    "bairro": string,"cep": string,"cidade": string,"complemento": string | null,"created_at": string,"created_by": string | null,"descricao": string | null,"fim": string,"gratis_ate_idade": number | null,"id": string,"imagem_path": string | null,"inicio": string,"logradouro": string,"meia_ate_idade": number | null,"numero": string,"pix_chave": string | null,"pix_recebedor": string | null,"pix_tipo": Database["public"]['Enums']["koinonia_tipo_chave_pix"] | null,"publico": Database["public"]['Enums']["koinonia_publico_evento"],"responsavel_id": string,"titulo": string,"uf": string,"updated_at": string,"vagas": number | null,"valor": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bairro": string,"cep": string,"cidade": string,"complemento"?: string | null,"created_at"?: string,"created_by"?: string | null,"descricao"?: string | null,"fim": string,"id"?: string,"imagem_path"?: string | null,"inicio": string,"logradouro": string,"numero": string,"pix_chave"?: string | null,"pix_recebedor"?: string | null,"pix_tipo"?: Database["public"]['Enums']["koinonia_tipo_chave_pix"] | null,"publico"?: Database["public"]['Enums']["koinonia_publico_evento"],"responsavel_id": string,"titulo": string,"uf": string,"updated_at"?: string,"vagas"?: number | null,"valor"?: number | null
+                    "bairro": string,"cep": string,"cidade": string,"complemento"?: string | null,"created_at"?: string,"created_by"?: string | null,"descricao"?: string | null,"fim": string,"gratis_ate_idade"?: number | null,"id"?: string,"imagem_path"?: string | null,"inicio": string,"logradouro": string,"meia_ate_idade"?: number | null,"numero": string,"pix_chave"?: string | null,"pix_recebedor"?: string | null,"pix_tipo"?: Database["public"]['Enums']["koinonia_tipo_chave_pix"] | null,"publico"?: Database["public"]['Enums']["koinonia_publico_evento"],"responsavel_id": string,"titulo": string,"uf": string,"updated_at"?: string,"vagas"?: number | null,"valor"?: number | null
                   }
                   Update: {
-                    "bairro"?: string,"cep"?: string,"cidade"?: string,"complemento"?: string | null,"created_at"?: string,"created_by"?: string | null,"descricao"?: string | null,"fim"?: string,"id"?: string,"imagem_path"?: string | null,"inicio"?: string,"logradouro"?: string,"numero"?: string,"pix_chave"?: string | null,"pix_recebedor"?: string | null,"pix_tipo"?: Database["public"]['Enums']["koinonia_tipo_chave_pix"] | null,"publico"?: Database["public"]['Enums']["koinonia_publico_evento"],"responsavel_id"?: string,"titulo"?: string,"uf"?: string,"updated_at"?: string,"vagas"?: number | null,"valor"?: number | null
+                    "bairro"?: string,"cep"?: string,"cidade"?: string,"complemento"?: string | null,"created_at"?: string,"created_by"?: string | null,"descricao"?: string | null,"fim"?: string,"gratis_ate_idade"?: number | null,"id"?: string,"imagem_path"?: string | null,"inicio"?: string,"logradouro"?: string,"meia_ate_idade"?: number | null,"numero"?: string,"pix_chave"?: string | null,"pix_recebedor"?: string | null,"pix_tipo"?: Database["public"]['Enums']["koinonia_tipo_chave_pix"] | null,"publico"?: Database["public"]['Enums']["koinonia_publico_evento"],"responsavel_id"?: string,"titulo"?: string,"uf"?: string,"updated_at"?: string,"vagas"?: number | null,"valor"?: number | null
                   }
                   Relationships: [
                     {
@@ -1710,6 +1710,9 @@ isOneToOne: false
                            },
 "koinonia_evento_promover_espera":
 { Args: { "p_evento_id": string }; Returns: number
+                           },
+"koinonia_evento_valor_inscricao":
+{ Args: { "p_inteira": number,"p_meia": number,"p_valor": number }; Returns: number
                            },
 "koinonia_financeiro_gerar_contas":
 { Args: { "p_ate": string }; Returns: number

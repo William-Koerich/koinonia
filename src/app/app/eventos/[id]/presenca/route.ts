@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getProfile } from "@/lib/auth";
-import { formatarCelular, formatarDataHora, slugify } from "@/lib/format";
+import { formatarCelular, formatarDataHora, formatarMoeda, slugify } from "@/lib/format";
+import { descreverIngressos } from "@/lib/ingressos";
 import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,7 +28,8 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/app/eventos/[id
   const { data: inscricoes, error } = await supabase
     .from("koinonia_evento_inscricoes")
     .select(
-      "status, checkin_em, created_at, convidado_nome, convidado_celular, pessoa:koinonia_profiles!koinonia_evento_inscricoes_profile_id_fkey(nome_completo, celular)",
+      // nome pela view de nomes (líderes não leem perfis); celular só para quem pode ver perfis
+      "status, checkin_em, created_at, convidado_nome, convidado_celular, qtd_inteira, qtd_meia, qtd_gratis, qtd_total, valor_total, pessoa:koinonia_perfis_basicos!koinonia_evento_inscricoes_profile_id_fkey(nome_completo), contato:koinonia_profiles!koinonia_evento_inscricoes_profile_id_fkey(celular)",
     )
     .eq("evento_id", id)
     .order("created_at");
@@ -36,7 +38,10 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/app/eventos/[id
   const linhas = inscricoes
     .map((i) => ({
       nome: i.pessoa?.nome_completo ?? i.convidado_nome ?? "Usuário",
-      celular: i.pessoa?.celular ?? i.convidado_celular,
+      celular: i.contato?.celular ?? i.convidado_celular,
+      ingressos: String(i.qtd_total ?? 0),
+      detalhe: descreverIngressos({ inteira: i.qtd_inteira, meia: i.qtd_meia, gratis: i.qtd_gratis }, i.valor_total === null),
+      valor: i.valor_total === null ? "" : formatarMoeda(Number(i.valor_total)),
       tipo: i.convidado_nome ? "Convidado" : "Membro",
       situacao: STATUS[i.status],
       presente: i.checkin_em ? "Sim" : "Não",
@@ -46,8 +51,19 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/app/eventos/[id
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
   const csv = [
-    ["Nome", "Celular", "Tipo", "Inscrição", "Presente", "Chegada", "Inscrito em"],
-    ...linhas.map((l) => [l.nome, l.celular ? formatarCelular(l.celular) : "", l.tipo, l.situacao, l.presente, l.chegada, l.inscricao]),
+    ["Nome", "Celular", "Tipo", "Ingressos", "Detalhe", "Valor", "Inscrição", "Presente", "Chegada", "Inscrito em"],
+    ...linhas.map((l) => [
+      l.nome,
+      l.celular ? formatarCelular(l.celular) : "",
+      l.tipo,
+      l.ingressos,
+      l.detalhe,
+      l.valor,
+      l.situacao,
+      l.presente,
+      l.chegada,
+      l.inscricao,
+    ]),
   ]
     .map((linha) => linha.map(campo).join(";"))
     .join("\r\n");

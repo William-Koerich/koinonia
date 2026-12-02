@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { requireFinanceiro } from "@/lib/auth";
 import { formatarData, formatarDataHora, formatarMoeda } from "@/lib/format";
+import { descreverIngressos } from "@/lib/ingressos";
 import { createClient } from "@/lib/supabase/server";
 import { decidirInscricao } from "../../eventos/[id]/actions";
 import { ConfirmarPagamento } from "../../eventos/[id]/confirmar-pagamento";
@@ -14,7 +15,7 @@ import { ConfirmarPagamento } from "../../eventos/[id]/confirmar-pagamento";
 export const metadata: Metadata = { title: "Pagamentos de eventos" };
 
 const CAMPOS =
-  "id, status, pagamento_informado_em, decidido_em, convidado_nome, evento:koinonia_eventos!inner(id, titulo, inicio, valor), pessoa:koinonia_perfis_basicos!koinonia_evento_inscricoes_profile_id_fkey(nome_completo)";
+  "id, status, pagamento_informado_em, decidido_em, convidado_nome, qtd_inteira, qtd_meia, qtd_gratis, valor_total, evento:koinonia_eventos!inner(id, titulo, inicio), pessoa:koinonia_perfis_basicos!koinonia_evento_inscricoes_profile_id_fkey(nome_completo)";
 
 /** Inscrições pagas aguardando a tesouraria conferir o PIX (e as confirmadas há pouco) */
 export default async function PagamentosEventosPage() {
@@ -26,13 +27,13 @@ export default async function PagamentosEventosPage() {
       .from("koinonia_evento_inscricoes")
       .select(CAMPOS)
       .eq("status", "pendente")
-      .not("evento.valor", "is", null)
+      .gt("valor_total", 0)
       .order("created_at"),
     supabase
       .from("koinonia_evento_inscricoes")
       .select(CAMPOS)
       .eq("status", "confirmada")
-      .not("evento.valor", "is", null)
+      .gt("valor_total", 0)
       .not("decidido_em", "is", null)
       .order("decidido_em", { ascending: false })
       .limit(10),
@@ -73,7 +74,8 @@ export default async function PagamentosEventosPage() {
                     {i.evento.titulo}
                   </Link>{" "}
                   · {formatarData(i.evento.inicio)} ·{" "}
-                  <span className="font-medium text-foreground">{formatarMoeda(Number(i.evento.valor))}</span>
+                  <span className="font-medium text-foreground">{formatarMoeda(Number(i.valor_total))}</span> (
+                  {descreverIngressos({ inteira: i.qtd_inteira, meia: i.qtd_meia, gratis: i.qtd_gratis })})
                 </p>
                 {i.pagamento_informado_em ? (
                   <p className="text-xs font-medium text-amber-700">
@@ -88,7 +90,7 @@ export default async function PagamentosEventosPage() {
                   eventoId={i.evento.id}
                   inscricaoId={i.id}
                   nome={nome(i)}
-                  valor={formatarMoeda(Number(i.evento.valor))}
+                  valor={formatarMoeda(Number(i.valor_total))}
                 />
                 <BotaoAcao acao={decidirInscricao.bind(null, i.evento.id, i.id, "recusada")} variant="outline">
                   <XIcon /> Recusar
@@ -108,7 +110,7 @@ export default async function PagamentosEventosPage() {
                 <div className="min-w-0">
                   <p className="font-medium">{nome(i)}</p>
                   <p className="text-muted-foreground">
-                    {i.evento.titulo} · {formatarMoeda(Number(i.evento.valor))} · confirmado em{" "}
+                    {i.evento.titulo} · {formatarMoeda(Number(i.valor_total))} · confirmado em{" "}
                     {formatarDataHora(i.decidido_em!)}
                   </p>
                 </div>
