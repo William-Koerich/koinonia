@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -13,6 +13,8 @@ export type FotoGaleria = {
   miniatura: string;
   /** imagem ampliada */
   grande: string;
+  /** link para baixar o original (mostra o botão Baixar na foto ampliada) */
+  download?: string;
 };
 
 /**
@@ -26,11 +28,14 @@ export function Galeria({
   titulo,
   externas = false,
   animada = true,
+  aoBaixar,
 }: {
   fotos: FotoGaleria[];
   titulo: string;
   externas?: boolean;
   animada?: boolean;
+  /** chamado ao tocar em Baixar (ex.: registrar o download) */
+  aoBaixar?: (foto: FotoGaleria) => void;
 }) {
   const [aberta, setAberta] = useState<number | null>(null);
   const total = fotos.length;
@@ -115,6 +120,18 @@ export function Galeria({
               {(aberta ?? 0) + 1} / {total}
             </span>
             <div className="flex gap-2">
+              {aberta !== null && fotos[aberta].download && (
+                <a
+                  href={fotos[aberta].download}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => aoBaixar?.(fotos[aberta])}
+                  className="flex size-11 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+                  aria-label="Baixar foto"
+                >
+                  <DownloadIcon />
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => navegar(1)}

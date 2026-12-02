@@ -55,7 +55,7 @@ async function AlbumConteudo({ params }: Pick<PageProps<"/acervo/[id]">, "params
         imagem={capa ?? imagens.paginaGrupo}
       />
       <Tela fundo="branco">
-        <AlbumFotos pastaId={album.drive_pasta_id} titulo={album.titulo} />
+        <AlbumFotos albumId={album.id} pastaId={album.drive_pasta_id} titulo={album.titulo} origem="site" />
         <Link href="/acervo" className="mt-14 inline-flex items-center gap-2 border-b border-current pb-1 text-sm font-medium">
           <ArrowLeftIcon className="size-4" /> Todos os álbuns
         </Link>

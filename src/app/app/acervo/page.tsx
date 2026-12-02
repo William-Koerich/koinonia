@@ -1,4 +1,4 @@
-import { ImagesIcon, PlusIcon } from "lucide-react";
+import { ChartNoAxesColumnIcon, ImagesIcon, PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -30,11 +30,18 @@ export default async function AcervoPage() {
     <>
       <PageHeader titulo="Acervo" descricao="Fotos dos cultos, eventos e encontros da igreja.">
         {gerencia && (
-          <Button asChild>
-            <Link href="/app/acervo/novo">
-              <PlusIcon /> Novo álbum
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/app/acervo/registros">
+                <ChartNoAxesColumnIcon /> Acessos e downloads
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/app/acervo/novo">
+                <PlusIcon /> Novo álbum
+              </Link>
+            </Button>
+          </div>
         )}
       </PageHeader>
 

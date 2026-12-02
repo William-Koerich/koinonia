@@ -257,6 +257,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"koinonia_acervo_registros": {
+                  Row: {
+                    "album_id": string,"created_at": string,"foto_id": string | null,"id": number,"origem": string,"profile_id": string | null,"tipo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "album_id": string,"created_at"?: string,"foto_id"?: string | null,"id"?: never,"origem": string,"profile_id"?: string | null,"tipo": string
+                  }
+                  Update: {
+                    "album_id"?: string,"created_at"?: string,"foto_id"?: string | null,"id"?: never,"origem"?: string,"profile_id"?: string | null,"tipo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "koinonia_acervo_registros_album_id_fkey"
+      columns: ["album_id"]
+isOneToOne: false
+      referencedRelation: "koinonia_acervo_albuns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "koinonia_acervo_registros_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "koinonia_perfis_basicos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "koinonia_acervo_registros_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "koinonia_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"koinonia_avisos": {
                   Row: {
                     "created_at": string,"created_by": string | null,"exibir_ate": string | null,"id": string,"imagem_path": string | null,"mensagem": string | null,"publico": boolean,"titulo": string,"updated_at": string
@@ -1586,6 +1618,14 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"koinonia_acervo_registrar":
+{ Args: { "p_album_id": string,"p_foto_id"?: string,"p_origem": string,"p_tipo": string }; Returns: undefined
+                           },
+"koinonia_acervo_resumo":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "acessos": number,"acessos_30d": number,"album_id": string,"data": string,"downloads": number,"downloads_30d": number,"drive": number,"pessoas": number,"publico": boolean,"titulo": string
+            }[]
+                           },
 "koinonia_acompanha_visitante":
 { Args: { "p_visitante_id": string }; Returns: boolean
                            },

@@ -1,25 +1,38 @@
 import { ExternalLinkIcon, ImagesIcon } from "lucide-react";
-import { Galeria } from "@/components/site/galeria";
 import { Button } from "@/components/ui/button";
-import { linkPastaDrive, listarFotosDrive, urlFotoDrive } from "@/lib/drive";
+import { linkPastaDrive, listarFotosDrive, urlDownloadDrive, urlFotoDrive } from "@/lib/drive";
+import { AlbumGaleria, LinkDrive, RegistrarAcesso } from "./registro";
 
 /**
  * Fotos de um álbum do acervo, lidas da pasta do Drive. Sem a chave da API ou
  * com a pasta fechada, cai no botão para abrir a pasta direto no Drive.
+ * Acessos, downloads e aberturas no Drive ficam registrados.
  */
-export async function AlbumFotos({ pastaId, titulo }: { pastaId: string; titulo: string }) {
+export async function AlbumFotos({
+  albumId,
+  pastaId,
+  titulo,
+  origem,
+}: {
+  albumId: string;
+  pastaId: string;
+  titulo: string;
+  origem: "site" | "app";
+}) {
   const resultado = await listarFotosDrive(pastaId);
   const abrirNoDrive = (
     <Button asChild variant="outline">
-      <a href={linkPastaDrive(pastaId)} target="_blank" rel="noopener noreferrer">
+      <LinkDrive albumId={albumId} origem={origem} href={linkPastaDrive(pastaId)}>
         <ExternalLinkIcon /> Abrir no Google Drive
-      </a>
+      </LinkDrive>
     </Button>
   );
+  const acesso = <RegistrarAcesso albumId={albumId} origem={origem} />;
 
   if (resultado.status !== "ok" || resultado.fotos.length === 0) {
     return (
       <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed px-6 py-16 text-center">
+        {acesso}
         <ImagesIcon className="size-8 text-muted-foreground" />
         <p className="max-w-md text-muted-foreground">
           {resultado.status === "ok"
@@ -33,20 +46,23 @@ export async function AlbumFotos({ pastaId, titulo }: { pastaId: string; titulo:
 
   return (
     <div className="space-y-6">
+      {acesso}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           {resultado.fotos.length === 1 ? "1 foto" : `${resultado.fotos.length} fotos`}
         </p>
         {abrirNoDrive}
       </div>
-      <Galeria
+      <AlbumGaleria
+        albumId={albumId}
+        origem={origem}
         titulo={titulo}
-        externas
         animada={resultado.fotos.length <= 12}
         fotos={resultado.fotos.map((f) => ({
           id: f.id,
           miniatura: urlFotoDrive(f.id, 800),
           grande: urlFotoDrive(f.id, 2000),
+          download: urlDownloadDrive(f.id),
         }))}
       />
     </div>

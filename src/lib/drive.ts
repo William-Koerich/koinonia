@@ -30,6 +30,11 @@ export function urlFotoDrive(id: string, largura: number) {
   return `https://lh3.googleusercontent.com/d/${id}=w${largura}`;
 }
 
+/** Baixa o arquivo original de uma foto pública do Drive */
+export function urlDownloadDrive(id: string) {
+  return `https://drive.google.com/uc?export=download&id=${id}`;
+}
+
 const POR_PAGINA = 1000;
 const MAX_PAGINAS = 5;
 

@@ -732,6 +732,31 @@ select koinonia_teste_ok((select not publico and created_by = auth.uid() from i)
 select koinonia_teste_bloqueia($$insert into koinonia_acervo_albuns (titulo, data, drive_pasta_id) values ('x', current_date, 'pasta com espaço')$$,
   'ID de pasta inválido é recusado');
 reset role;
+-- registro de acessos e downloads
+select set_config('request.jwt.claims', '', true);
+set local role anon;
+select koinonia_acervo_registrar('99999999-0000-4000-a000-0000000000f1', 'acesso', 'site');
+select koinonia_acervo_registrar('99999999-0000-4000-a000-0000000000f1', 'download', 'site', 'fotoTeste12345');
+select koinonia_acervo_registrar('99999999-0000-4000-a000-0000000000f2', 'acesso', 'site');
+select koinonia_teste_bloqueia('select * from koinonia_acervo_registros', 'visitante do site não lê os registros');
+reset role;
+select koinonia_teste_ok((select count(*) = 2 and bool_and(profile_id is null) from koinonia_acervo_registros
+                           where album_id in ('99999999-0000-4000-a000-0000000000f1', '99999999-0000-4000-a000-0000000000f2')),
+  'visitante do site registra acesso e download só de álbum público (sem perfil)');
+select koinonia_teste_como('membro');
+set local role authenticated;
+select koinonia_acervo_registrar('99999999-0000-4000-a000-0000000000f2', 'acesso', 'app');
+select koinonia_teste_bloqueia($$insert into koinonia_acervo_registros (album_id, tipo, origem) values ('99999999-0000-4000-a000-0000000000f2', 'acesso', 'app')$$,
+  'registro só pela função');
+reset role;
+select koinonia_teste_ok((select count(*) = 1 from koinonia_acervo_registros
+                           where album_id = '99999999-0000-4000-a000-0000000000f2' and profile_id = :'membro_id'),
+  'membro registra acesso com o próprio nome');
+select koinonia_teste_como('pastor');
+set local role authenticated;
+select koinonia_teste_ok((select acessos = 1 and downloads = 1 from koinonia_acervo_resumo() where album_id = '99999999-0000-4000-a000-0000000000f1'),
+  'liderança vê os totais por álbum');
+reset role;
 
 \echo
 \echo '== Usuário INATIVO'

@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, PencilIcon } from "lucide-react";
+import { ArrowLeftIcon, ChartNoAxesColumnIcon, PencilIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,6 +46,11 @@ export default async function AlbumPage({ params }: PageProps<"/app/acervo/[id]"
           <div className="flex flex-wrap gap-2">
             <AtualizarFotos pastaId={album.drive_pasta_id} />
             <Button asChild variant="outline">
+              <Link href={`/app/acervo/registros?album=${album.id}`}>
+                <ChartNoAxesColumnIcon /> Acessos
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href={`/app/acervo/${album.id}/editar`}>
                 <PencilIcon /> Editar
               </Link>
@@ -60,7 +65,7 @@ export default async function AlbumPage({ params }: PageProps<"/app/acervo/[id]"
       </PageHeader>
 
       {album.descricao && <p className="mb-6 max-w-3xl whitespace-pre-line text-muted-foreground">{album.descricao}</p>}
-      <AlbumFotos pastaId={album.drive_pasta_id} titulo={album.titulo} />
+      <AlbumFotos albumId={album.id} pastaId={album.drive_pasta_id} titulo={album.titulo} origem="app" />
     </>
   );
 }
