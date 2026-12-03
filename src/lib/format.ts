@@ -150,3 +150,8 @@ export function formatarCnpj(valor: string): string {
   const d = somenteDigitos(valor).slice(0, 14);
   return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
 }
+
+/** "GC Vila Nova" para exibir: só acrescenta "GC" quando o nome ainda não começa com ele */
+export function nomeGc(nome: string): string {
+  return /^gc\b/i.test(nome.trim()) ? nome : `GC ${nome}`;
+}

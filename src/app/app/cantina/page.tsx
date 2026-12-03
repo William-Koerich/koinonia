@@ -11,7 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireProfile } from "@/lib/auth";
 import { getGcsOpcoes, getMinisteriosOpcoes } from "@/lib/data/app";
-import { hojeISO, LOCALE, TIME_ZONE } from "@/lib/format";
+import { hojeISO, LOCALE, nomeGc, TIME_ZONE } from "@/lib/format";
 import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -122,7 +122,7 @@ async function Mes({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap gap-1.5">
-                      {c.gc && <Badge variant="secondary">GC: {c.gc.nome}</Badge>}
+                      {c.gc && <Badge variant="secondary">{nomeGc(c.gc.nome)}</Badge>}
                       {c.ministerio && <Badge variant="secondary">{c.ministerio.nome}</Badge>}
                       {minha && <Badge>Você está nesta escala</Badge>}
                     </div>

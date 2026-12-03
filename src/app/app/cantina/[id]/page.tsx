@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { requireProfile } from "@/lib/auth";
-import { formatarDataLonga, formatarHora, formatarMoeda, formatarMoedaInput, hojeISO } from "@/lib/format";
+import { formatarDataLonga, formatarHora, formatarMoeda, formatarMoedaInput, hojeISO, nomeGc } from "@/lib/format";
 import { podeFinanceiro } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,7 @@ export default async function CantinaDiaPage({ params }: PageProps<"/app/cantina
   const ocupado = new Map(disponibilidade?.map((d) => [d.item_id, Number(d.reservado) + Number(d.vendido)]));
   const minhaPorItem = new Map(minhas?.map((m) => [m.item_id, m]));
   const encerrado = cantina.data < hojeISO();
-  const responsaveis = [cantina.gc && `GC ${cantina.gc.nome}`, cantina.ministerio?.nome].filter(Boolean).join(" + ");
+  const responsaveis = [cantina.gc && nomeGc(cantina.gc.nome), cantina.ministerio?.nome].filter(Boolean).join(" + ");
 
   return (
     <>

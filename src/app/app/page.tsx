@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireProfile } from "@/lib/auth";
-import { formatarDataHora, formatarDataLonga, formatarHora, formatarValorEvento, hojeISO } from "@/lib/format";
+import { formatarDataHora, formatarDataLonga, formatarHora, formatarValorEvento, hojeISO, nomeGc } from "@/lib/format";
 import { isAdminOrPastor } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
@@ -359,7 +359,7 @@ async function MinhasEscalas({ profile }: { profile: Profile }) {
                     {c.descricao && <p className="text-xs text-muted-foreground">{c.descricao}</p>}
                   </div>
                   <div className="flex flex-wrap justify-end gap-1">
-                    {c.gc && <Badge variant="secondary">GC {c.gc.nome}</Badge>}
+                    {c.gc && <Badge variant="secondary">{nomeGc(c.gc.nome)}</Badge>}
                     {c.ministerio && <Badge variant="secondary">{c.ministerio.nome}</Badge>}
                   </div>
                 </li>
