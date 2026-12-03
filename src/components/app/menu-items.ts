@@ -8,6 +8,7 @@ import {
   HomeIcon,
   type LucideIcon,
   MegaphoneIcon,
+  CirclePlayIcon,
   UserIcon,
   UsersIcon,
   UserRoundPlusIcon,
@@ -34,6 +35,7 @@ export const menuItems: MenuItem[] = [
   { href: "/app/avisos", label: "Avisos", icon: MegaphoneIcon },
   { href: "/app/eventos", label: "Eventos", icon: CalendarDaysIcon },
   { href: "/app/acervo", label: "Acervo", icon: ImagesIcon },
+  { href: "/app/tutoriais", label: "Tutoriais", icon: CirclePlayIcon },
   {
     href: "/app/escala",
     label: "Escala",
