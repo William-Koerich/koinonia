@@ -84,6 +84,22 @@ export function EventoForm({
           </div>
           <FieldDescription className="-mt-4">Horário de Brasília.</FieldDescription>
 
+          <Field data-invalid={!!errors.inscricoes_ate}>
+            <FieldLabel htmlFor="inscricoes_ate">Data limite para inscrição</FieldLabel>
+            <Input
+              id="inscricoes_ate"
+              type="date"
+              className="sm:max-w-48"
+              aria-invalid={!!errors.inscricoes_ate}
+              {...form.register("inscricoes_ate")}
+            />
+            <FieldDescription>
+              Opcional: último dia para se inscrever e pagar. Depois dele, só administradores e o responsável pelo
+              evento incluem pessoas. Em branco, as inscrições ficam abertas até o término.
+            </FieldDescription>
+            <FieldError errors={[errors.inscricoes_ate]} />
+          </Field>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={!!errors.valor}>
               <FieldLabel htmlFor="valor">Valor</FieldLabel>

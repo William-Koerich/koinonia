@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { formatarDataHora, formatarHora, formatarMoeda } from "@/lib/format";
+import { formatarData, formatarDataHora, formatarHora, formatarMoeda } from "@/lib/format";
 import { descreverIngressos, totalIngressos, type FaixasIdade, type Ingressos } from "@/lib/ingressos";
 import { INGRESSO_UNICO } from "@/lib/validation/inscricao";
 import type { ActionResult } from "@/lib/types";
@@ -42,6 +42,8 @@ export function MinhaInscricao({
   faixas,
   inscricao,
   bloqueio,
+  prazo,
+  prazoVencido,
   pix,
   lotacao,
   qrCheckin,
@@ -52,6 +54,9 @@ export function MinhaInscricao({
   inscricao: Inscricao | null;
   /** motivo para não poder se inscrever (encerrado, público) */
   bloqueio: string | null;
+  /** último dia para se inscrever e pagar (null = sem data limite) */
+  prazo: string | null;
+  prazoVencido: boolean;
   pix: DadosPix | null;
   lotacao: Lotacao | null;
   /** SVG do QR Code de check-in (inscrição confirmada) */
@@ -77,13 +82,20 @@ export function MinhaInscricao({
       <Card>
         <CardHeader>
           <CardTitle>Inscrição</CardTitle>
-          <CardDescription>
-            {lotado
-              ? "Não há ingressos para todos que você escolheu. Entre na fila de espera: se alguém desistir, a vaga é sua (na ordem da fila) e você é avisado."
-              : valor === null
-                ? "Evento gratuito: informe quantas pessoas vão (você e sua família). A inscrição é confirmada na hora."
-                : "Escolha os ingressos para você e sua família. Você paga tudo junto por PIX depois de se inscrever."}
-          </CardDescription>
+          {!bloqueio && (
+            <CardDescription>
+              {lotado
+                ? "Não há ingressos para todos que você escolheu. Entre na fila de espera: se alguém desistir, a vaga é sua (na ordem da fila) e você é avisado."
+                : valor === null
+                  ? "Evento gratuito: informe quantas pessoas vão (você e sua família). A inscrição é confirmada na hora."
+                  : "Escolha os ingressos para você e sua família. Você paga tudo junto por PIX depois de se inscrever."}
+            </CardDescription>
+          )}
+          {prazo && !prazoVencido && (
+            <p className="text-sm font-medium">
+              {valor === null ? "Inscrições" : "Inscrição e pagamento"} até {formatarData(prazo)}.
+            </p>
+          )}
           {textoVagas(lotacao) && <p className="text-sm font-medium">{textoVagas(lotacao)}</p>}
         </CardHeader>
         <CardContent className="space-y-4">
@@ -196,7 +208,8 @@ export function MinhaInscricao({
             <div>
               <p className="font-medium">Inscrição não aprovada</p>
               <p className="text-sm text-muted-foreground">
-                Fale com o responsável pelo evento. Se quiser, você pode remover e se inscrever de novo.
+                Fale com o responsável pelo evento.
+                {!prazoVencido && " Se quiser, você pode remover e se inscrever de novo."}
               </p>
             </div>
           </div>
@@ -220,6 +233,13 @@ export function MinhaInscricao({
             ? `Você avisou que pagou em ${formatarDataHora(inscricao.pagamento_informado_em)}. A tesouraria vai conferir e confirmar.`
             : `${descreverIngressos(inscricao.ingressos)}. Pague ${formatarMoeda(inscricao.valorTotal ?? 0)} por PIX e depois toque em “Já paguei”.`}
         </CardDescription>
+        {prazo && !inscricao.pagamento_informado_em && (
+          <p className="text-sm font-medium">
+            {prazoVencido
+              ? `O prazo de pagamento terminou em ${formatarData(prazo)}. Se ainda não pagou, fale antes com o responsável pelo evento.`
+              : `Pague até ${formatarData(prazo)}.`}
+          </p>
+        )}
       </CardHeader>
       <CardContent className="space-y-5">
         {pix ? (
@@ -263,6 +283,11 @@ export function MinhaInscricao({
             Cancelar inscrição
           </Button>
         </div>
+        {prazoVencido && (
+          <p className="text-xs text-muted-foreground">
+            O prazo de inscrição já terminou: se cancelar, você não consegue se inscrever de novo.
+          </p>
+        )}
       </CardContent>
     </Card>
   );

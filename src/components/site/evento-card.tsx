@@ -1,11 +1,11 @@
-import { CalendarIcon, MapPinIcon, UserIcon } from "lucide-react";
+import { CalendarIcon, ClockIcon, MapPinIcon, UserIcon } from "lucide-react";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import type { EventoPublico } from "@/lib/data/site";
-import { descreverFaixas } from "@/lib/ingressos";
+import { descreverFaixas, prazoVencido } from "@/lib/ingressos";
 import { urlDoStorage } from "@/lib/storage";
-import { formatarDataLonga, formatarHora, formatarValorEvento } from "@/lib/format";
+import { formatarData, formatarDataLonga, formatarHora, formatarValorEvento } from "@/lib/format";
 import type { Enums } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -71,6 +71,15 @@ export function EventoCard({
           <CalendarIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <span className="first-letter:uppercase">{quando(evento.inicio, evento.fim)}</span>
         </p>
+        {evento.inscricoes_ate && (
+          <p className="flex gap-2">
+            <ClockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <span>
+              {prazoVencido(evento.inscricoes_ate) ? "Inscrições encerradas em" : "Inscrições até"}{" "}
+              {formatarData(evento.inscricoes_ate)}
+            </span>
+          </p>
+        )}
         <p className="flex gap-2 text-muted-foreground">
           <MapPinIcon className="mt-0.5 size-4 shrink-0" />
           <span>{endereco}</span>

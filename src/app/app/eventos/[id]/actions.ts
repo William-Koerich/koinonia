@@ -139,7 +139,7 @@ export async function decidirInscricao(
 /**
  * Responsável pelo evento / PASTOR / ADMIN inscreve outra pessoa: membro com
  * conta ou convidado sem conta. A RLS garante quem pode; o trigger valida
- * público do evento e encerramento.
+ * público do evento, encerramento e data limite.
  */
 export async function adicionarInscrito(eventoId: string, input: NovoInscritoInput): Promise<ActionResult> {
   const profile = await getProfile();

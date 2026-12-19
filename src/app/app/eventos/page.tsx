@@ -8,6 +8,7 @@ import { EventoCard } from "@/components/site/evento-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth";
+import { prazoVencido } from "@/lib/ingressos";
 import { isLideranca } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { excluirEvento } from "./actions";
@@ -15,7 +16,7 @@ import { excluirEvento } from "./actions";
 export const metadata: Metadata = { title: "Eventos" };
 
 const CAMPOS =
-  "id, titulo, descricao, inicio, fim, valor, publico, logradouro, numero, complemento, bairro, cidade, uf, imagem_path, gratis_ate_idade, meia_ate_idade, responsavel:koinonia_perfis_basicos!koinonia_eventos_responsavel_id_fkey(nome_completo)";
+  "id, titulo, descricao, inicio, fim, inscricoes_ate, valor, publico, logradouro, numero, complemento, bairro, cidade, uf, imagem_path, gratis_ate_idade, meia_ate_idade, responsavel:koinonia_perfis_basicos!koinonia_eventos_responsavel_id_fkey(nome_completo)";
 
 export default async function EventosPage() {
   const profile = await requireProfile();
@@ -46,7 +47,8 @@ export default async function EventosPage() {
     espera: { rotulo: "Na fila de espera", classe: "border-sky-500/50 text-sky-700" },
   } as const;
 
-  function acoes(evento: { id: string; titulo: string }) {
+  function acoes(evento: { id: string; titulo: string; fim: string; inscricoes_ate: string | null }) {
+    const aberto = evento.fim >= agora && !prazoVencido(evento.inscricoes_ate);
     const minha = minhas.get(evento.id);
     const conferir = aConferir.get(evento.id);
     return (
@@ -63,8 +65,8 @@ export default async function EventosPage() {
             </Badge>
           )}
         </div>
-        <Button asChild size="sm" variant={minha ? "outline" : "default"}>
-          <Link href={`/app/eventos/${evento.id}`}>{minha ? "Ver evento" : "Inscrever-se"}</Link>
+        <Button asChild size="sm" variant={minha || !aberto ? "outline" : "default"}>
+          <Link href={`/app/eventos/${evento.id}`}>{minha || !aberto ? "Ver evento" : "Inscrever-se"}</Link>
         </Button>
         {gerencia && (
           <>

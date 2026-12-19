@@ -1,3 +1,4 @@
+import { prazoVencido } from "@/lib/ingressos";
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { TAGS } from "@/lib/cache-tags";
@@ -20,6 +21,7 @@ export type EventoPublico = Pick<
   | "descricao"
   | "inicio"
   | "fim"
+  | "inscricoes_ate"
   | "valor"
   | "publico"
   | "logradouro"
@@ -33,21 +35,24 @@ export type EventoPublico = Pick<
   | "meia_ate_idade"
 >;
 
-export async function getProximosEventos(limite?: number): Promise<EventoPublico[]> {
+/** A data de hoje só pode ser lida dentro do cache; por isso o prazo já vem resolvido */
+export type EventoDoSite = EventoPublico & { inscricoesEncerradas: boolean };
+
+export async function getProximosEventos(limite?: number): Promise<EventoDoSite[]> {
   "use cache";
   cacheTag(TAGS.eventos);
   cacheLife("hours");
 
   let query = createPublicClient()
     .from("koinonia_eventos")
-    .select("id, titulo, descricao, inicio, fim, valor, publico, logradouro, numero, complemento, bairro, cidade, uf, imagem_path, gratis_ate_idade, meia_ate_idade")
+    .select("id, titulo, descricao, inicio, fim, inscricoes_ate, valor, publico, logradouro, numero, complemento, bairro, cidade, uf, imagem_path, gratis_ate_idade, meia_ate_idade")
     .gte("fim", new Date().toISOString())
     .order("inicio");
   if (limite) query = query.limit(limite);
 
   const { data, error } = await query;
   if (error) throw new Error(`Erro ao carregar eventos: ${error.message}`);
-  return data;
+  return data.map((e) => ({ ...e, inscricoesEncerradas: prazoVencido(e.inscricoes_ate) }));
 }
 
 export async function getPastores() {

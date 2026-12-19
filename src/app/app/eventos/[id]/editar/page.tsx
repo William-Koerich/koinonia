@@ -35,6 +35,7 @@ export default async function EditarEventoPage({ params }: PageProps<"/app/event
               descricao: evento.descricao ?? "",
               inicio: paraInputDataHora(evento.inicio),
               fim: paraInputDataHora(evento.fim),
+              inscricoes_ate: evento.inscricoes_ate ?? "",
               // numeric chega como number: 35 → "3500" centavos → "35,00"
               valor: evento.valor === null ? "" : formatarMoedaInput(Number(evento.valor).toFixed(2)),
               responsavel_id: evento.responsavel_id,

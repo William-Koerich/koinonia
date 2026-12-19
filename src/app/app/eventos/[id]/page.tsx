@@ -21,9 +21,9 @@ import { requireProfile } from "@/lib/auth";
 import { siteConfig } from "@/config/site";
 import { getPessoas } from "@/lib/data/app";
 import { getContribuicao } from "@/lib/data/site";
-import { descreverIngressos, type FaixasIdade } from "@/lib/ingressos";
+import { descreverIngressos, prazoVencido, type FaixasIdade } from "@/lib/ingressos";
 import { formatarData, formatarDataHora, formatarHora, formatarMoeda, formatarTelefone } from "@/lib/format";
-import { isLideranca, podeFinanceiro } from "@/lib/permissions";
+import { isAdmin, isLideranca, podeFinanceiro } from "@/lib/permissions";
 import { gerarPayloadPix } from "@/lib/pix";
 import { createClient } from "@/lib/supabase/server";
 import { AdicionarInscrito } from "./adicionar-inscrito";
@@ -84,7 +84,7 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
     supabase
       .from("koinonia_eventos")
       .select(
-        "id, titulo, descricao, inicio, fim, valor, vagas, publico, logradouro, numero, complemento, bairro, cidade, uf, imagem_path, gratis_ate_idade, meia_ate_idade, responsavel_id, pix_chave, pix_tipo, pix_recebedor, responsavel:koinonia_perfis_basicos!koinonia_eventos_responsavel_id_fkey(nome_completo)",
+        "id, titulo, descricao, inicio, fim, inscricoes_ate, valor, vagas, publico, logradouro, numero, complemento, bairro, cidade, uf, imagem_path, gratis_ate_idade, meia_ate_idade, responsavel_id, pix_chave, pix_tipo, pix_recebedor, responsavel:koinonia_perfis_basicos!koinonia_eventos_responsavel_id_fkey(nome_completo)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -102,8 +102,13 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
   const gerencia = isLideranca(profile.role) || evento.responsavel_id === profile.id;
   const encerrado = new Date(evento.fim) < new Date();
 
+  // depois da data limite só o ADMIN e o responsável pelo evento incluem gente (o banco garante)
+  const vencido = prazoVencido(evento.inscricoes_ate);
+  const podeIncluir = !encerrado && (!vencido || isAdmin(profile.role) || evento.responsavel_id === profile.id);
+
   let bloqueio: string | null = null;
   if (encerrado) bloqueio = "As inscrições para este evento estão encerradas.";
+  else if (!podeIncluir) bloqueio = `O prazo de inscrição terminou em ${formatarData(evento.inscricoes_ate!)}. Se precisar, fale com o responsável pelo evento.`;
   else if (evento.publico === "homens" && profile.genero !== "masculino") bloqueio = "Este evento é exclusivo para homens.";
   else if (evento.publico === "mulheres" && profile.genero !== "feminino") bloqueio = "Este evento é exclusivo para mulheres.";
 
@@ -149,6 +154,8 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
             }
           }
           bloqueio={bloqueio}
+          prazo={evento.inscricoes_ate}
+          prazoVencido={vencido}
           pix={pix}
           lotacao={(lotacao as Lotacao | null) ?? null}
           qrCheckin={qr}
@@ -161,7 +168,8 @@ export default async function EventoPage({ params }: PageProps<"/app/eventos/[id
           valor={valor}
           faixas={faixas}
           vagas={evento.vagas}
-          encerrado={encerrado}
+          podeIncluir={podeIncluir}
+          prazo={evento.inscricoes_ate}
           podeFinanceiro={podeFinanceiro(profile)}
         />
       )}
@@ -175,14 +183,17 @@ async function Inscritos({
   valor,
   faixas,
   vagas,
-  encerrado,
+  podeIncluir,
+  prazo,
   podeFinanceiro,
 }: {
   eventoId: string;
   valor: number | null;
   faixas: FaixasIdade;
   vagas: number | null;
-  encerrado: boolean;
+  /** falso com o evento encerrado ou a data limite vencida para este usuário */
+  podeIncluir: boolean;
+  prazo: string | null;
   podeFinanceiro: boolean;
 }) {
   const supabase = await createClient();
@@ -224,7 +235,7 @@ async function Inscritos({
               </a>
             </Button>
           )}
-          {!encerrado && (
+          {podeIncluir && (
             <AdicionarInscrito
               eventoId={eventoId}
               valor={valor}
@@ -236,6 +247,12 @@ async function Inscritos({
           )}
         </div>
       </div>
+      {prazoVencido(prazo) && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          O prazo de inscrição terminou em {formatarData(prazo!)}: agora só administradores e o responsável pelo evento
+          incluem pessoas.
+        </p>
+      )}
 
       <div className={`mb-4 grid grid-cols-2 gap-3 ${valor === null ? "lg:grid-cols-3" : "lg:grid-cols-5"}`}>
         {[

@@ -2,8 +2,8 @@ import { ArrowRightIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { PUBLICO_LABEL } from "@/components/site/evento-card";
-import type { EventoPublico } from "@/lib/data/site";
-import { formatarHora, formatarValorEvento, LOCALE, TIME_ZONE } from "@/lib/format";
+import type { EventoDoSite } from "@/lib/data/site";
+import { formatarData, formatarHora, formatarValorEvento, LOCALE, TIME_ZONE } from "@/lib/format";
 import { descreverFaixas } from "@/lib/ingressos";
 import { urlDoStorage } from "@/lib/storage";
 import { Stagger, StaggerItem } from "./fx/reveal";
@@ -13,7 +13,7 @@ const mes = new Intl.DateTimeFormat(LOCALE, { month: "short", timeZone: TIME_ZON
 const semana = new Intl.DateTimeFormat(LOCALE, { weekday: "long", timeZone: TIME_ZONE });
 
 /** Lista editorial de eventos: data grande, título, detalhes discretos */
-export function ListaEventos({ eventos, detalhada = false }: { eventos: EventoPublico[]; detalhada?: boolean }) {
+export function ListaEventos({ eventos, detalhada = false }: { eventos: EventoDoSite[]; detalhada?: boolean }) {
   return (
     <Stagger className="border-t border-border">
       {eventos.map((e) => {
@@ -50,12 +50,17 @@ export function ListaEventos({ eventos, detalhada = false }: { eventos: EventoPu
                   <span className="text-muted-foreground"> · {PUBLICO_LABEL[e.publico]}</span>
                 </p>
                 {faixas && <p className="max-w-56 text-xs text-muted-foreground sm:text-right">{faixas}</p>}
+                {e.inscricoes_ate && (
+                  <p className="text-xs text-muted-foreground sm:text-right">
+                    {e.inscricoesEncerradas ? "Inscrições encerradas" : `Inscrições até ${formatarData(e.inscricoes_ate)}`}
+                  </p>
+                )}
                 {/* sem login, o proxy leva ao /entrar e depois volta para a inscrição */}
                 <Link
                   href={`/app/eventos/${e.id}`}
                   className="group inline-flex items-center gap-1.5 border-b border-current pb-0.5 font-medium"
                 >
-                  Inscrever-se
+                  {e.inscricoesEncerradas ? "Ver evento" : "Inscrever-se"}
                   <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </div>

@@ -331,6 +331,39 @@ select koinonia_teste_ok((select status = 'pendente' from koinonia_evento_inscri
   'família da fila é chamada quando cabem os ingressos dela');
 
 \echo
+\echo '== Eventos: data limite para inscrição'
+select set_config('request.jwt.claims', '', true);
+-- f1 e f3: prazo venceu ontem (f3 tem o MEMBRO como responsável); f2: vence hoje
+insert into public.koinonia_eventos (id, titulo, cep, logradouro, numero, bairro, cidade, uf, inicio, fim, inscricoes_ate, responsavel_id) values
+  ('99999999-0000-4000-a000-0000000000f1', 'Prazo Vencido', '89030410', 'R', '1', 'B', 'C', 'SC', now() + interval '4 days', now() + interval '5 days', koinonia_hoje_sp() - 1, :'admin_id'),
+  ('99999999-0000-4000-a000-0000000000f2', 'Prazo Hoje', '89030410', 'R', '1', 'B', 'C', 'SC', now() + interval '4 days', now() + interval '5 days', koinonia_hoje_sp(), :'admin_id'),
+  ('99999999-0000-4000-a000-0000000000f3', 'Prazo do Membro', '89030410', 'R', '1', 'B', 'C', 'SC', now() + interval '4 days', now() + interval '5 days', koinonia_hoje_sp() - 1, current_setting('teste.membro')::uuid);
+select koinonia_teste_bloqueia($$update koinonia_eventos set inscricoes_ate = koinonia_hoje_sp() + 30 where id = '99999999-0000-4000-a000-0000000000f2'$$,
+  'data limite não passa do término do evento');
+set local role anon;
+select koinonia_teste_ok((select count(inscricoes_ate) >= 3 from koinonia_eventos), 'visitante vê a data limite no site');
+reset role;
+select koinonia_teste_como('membro');
+set local role authenticated;
+select koinonia_teste_bloqueia($$insert into koinonia_evento_inscricoes (evento_id, profile_id) values ('99999999-0000-4000-a000-0000000000f1', auth.uid())$$,
+  'membro não se inscreve depois da data limite');
+with i as (insert into koinonia_evento_inscricoes (evento_id, profile_id) values ('99999999-0000-4000-a000-0000000000f2', auth.uid()) returning 1)
+select koinonia_teste_ok((select count(*) = 1 from i), 'no próprio dia do limite ainda se inscreve');
+with i as (insert into koinonia_evento_inscricoes (evento_id, convidado_nome) values ('99999999-0000-4000-a000-0000000000f3', 'Atrasado') returning 1)
+select koinonia_teste_ok((select count(*) = 1 from i), 'responsável pelo evento inclui gente depois da data limite');
+reset role;
+select koinonia_teste_como('pastor');
+set local role authenticated;
+select koinonia_teste_bloqueia($$insert into koinonia_evento_inscricoes (evento_id, convidado_nome) values ('99999999-0000-4000-a000-0000000000f1', 'Atrasado')$$,
+  'pastor que não é o responsável não inclui depois da data limite');
+reset role;
+select koinonia_teste_como('admin');
+set local role authenticated;
+with i as (insert into koinonia_evento_inscricoes (evento_id, convidado_nome) values ('99999999-0000-4000-a000-0000000000f1', 'Atrasado') returning 1)
+select koinonia_teste_ok((select count(*) = 1 from i), 'administrador inclui depois da data limite');
+reset role;
+
+\echo
 \echo '== Cantina: cardápio e reservas'
 reset role;
 select set_config('request.jwt.claims', '', true); -- dados de teste criados como sistema

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { deInputDataHora, lerMoeda } from "@/lib/format";
+import { deInputDataHora, lerMoeda, paraInputDataHora } from "@/lib/format";
 import { enderecoSchema, ENDERECO_VAZIO, textoObrigatorio, textoOpcional } from "./comum";
 
 export const PUBLICOS = [
@@ -27,6 +27,11 @@ export const eventoSchema = enderecoSchema
     descricao: textoOpcional(2000),
     inicio: dataHora("a data e hora de início"),
     fim: dataHora("a data e hora de término"),
+    // último dia para se inscrever e pagar; vazio = até o término do evento
+    inscricoes_ate: z
+      .string()
+      .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Informe uma data válida.")
+      .transform((v) => v || null),
     // máscara "1.234,56"; vazio = evento gratuito (null)
     valor: z
       .string()
@@ -59,6 +64,10 @@ export const eventoSchema = enderecoSchema
     message: "O término deve ser depois do início.",
     path: ["fim"],
   })
+  .refine((e) => !e.inscricoes_ate || e.inscricoes_ate <= paraInputDataHora(e.fim).slice(0, 10), {
+    message: "A data limite não pode ser depois do término do evento.",
+    path: ["inscricoes_ate"],
+  })
   .refine((e) => !e.pix_chave || e.pix_tipo, { message: "Selecione o tipo da chave.", path: ["pix_tipo"] })
   .refine((e) => e.meia_ate_idade === null || e.gratis_ate_idade === null || e.meia_ate_idade > e.gratis_ate_idade, {
     message: "A idade da meia entrada deve ser maior que a do não pagante.",
@@ -75,6 +84,7 @@ export const EVENTO_VAZIO: EventoInput = {
   descricao: "",
   inicio: "",
   fim: "",
+  inscricoes_ate: "",
   valor: "",
   responsavel_id: "",
   publico: "todos",

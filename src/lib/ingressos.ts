@@ -1,4 +1,4 @@
-import { formatarMoeda } from "@/lib/format";
+import { formatarMoeda, hojeISO } from "@/lib/format";
 
 /**
  * Ingressos de uma inscrição (o membro inscreve a família toda). Espelha
@@ -11,6 +11,11 @@ export type Ingressos = { inteira: number; meia: number; gratis: number };
 export type FaixasIdade = { gratisAte: number | null; meiaAte: number | null };
 
 export const MAX_INGRESSOS = 20;
+
+/** Data limite vencida (ela vale até o fim do dia, em Brasília); sem data = aberto */
+export function prazoVencido(inscricoesAte: string | null) {
+  return inscricoesAte !== null && hojeISO() > inscricoesAte;
+}
 
 export function totalIngressos(i: Ingressos) {
   return i.inteira + i.meia + i.gratis;
